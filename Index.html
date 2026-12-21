@@ -140,6 +140,9 @@ table.tabla{width:100%;border-collapse:collapse;font-size:12px}
 .nav-btn.on::before{transform:none;background:linear-gradient(90deg,rgba(79,70,229,.28),rgba(37,99,235,.04))}
 .nav-btn.on::after{content:'';position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:linear-gradient(#a5b4fc,#4f46e5);box-shadow:0 0 8px rgba(99,102,241,.8)}
 .nav-btn.on svg{stroke:var(--accent)}
+.suc-lateral{display:flex;flex-direction:column;gap:5px}
+.suc-lateral .etq{font-family:var(--mono);font-size:9px;color:#6f72a8;letter-spacing:.08em;padding:0 2px}
+.suc-lateral select{height:32px;width:100%}
 .pie-lateral{margin-top:auto;display:flex;align-items:center;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
 .usuario-btn{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:6px;border:none;border-radius:9px;background:transparent;text-align:left;transition:background .25s}
 .usuario-btn:hover{background:rgba(79,70,229,.1)}
@@ -485,6 +488,7 @@ main{max-width:1120px;margin:0 auto;padding:26px 30px}
   <aside class="lateral">
     <div class="logo" data-logo></div>
     <button class="estado-hoy" id="estado-hoy" type="button" onclick="clicEstado()"></button>
+    <div class="suc-lateral oculto" id="suc-lateral"><span class="etq">SUCURSAL</span><select class="input sel-mes" id="suc-select" aria-label="Sucursal" onchange="cambiarSucursal(this.value)"></select></div>
     <nav class="nav" id="nav"></nav>
     <div class="pie-lateral">
       <button class="usuario-btn" id="usuario-btn" type="button" onclick="abrirPerfil()">
@@ -529,6 +533,7 @@ main{max-width:1120px;margin:0 auto;padding:26px 30px}
         <div class="card"><div class="k" style="margin-bottom:14px">ERRORES, PRIMER INTENTO<button class="ayuda" type="button" data-ayuda="errores">?</button></div><div style="display:flex;flex-direction:column;gap:14px" id="est-errores"></div></div>
         <div class="card"><div class="k" style="margin-bottom:14px">ESPECIES CON MÁS DIFICULTAD<button class="ayuda" type="button" data-ayuda="especies">?</button></div><div style="display:flex;flex-direction:column;gap:13px" id="est-especies"></div></div>
       </div>
+      <div class="card oculto" id="est-sucursales" style="padding:16px 18px"><div class="k" style="margin-bottom:4px">POR SUCURSAL</div><div id="est-suc-tabla"></div></div>
       <div class="card" id="est-analistas" style="padding:16px 18px"><div class="k" style="margin-bottom:4px">POR ANALISTA</div><div id="est-tabla"></div></div>
     </section>
 
@@ -601,6 +606,22 @@ main{max-width:1120px;margin:0 auto;padding:26px 30px}
           <div class="card">
             <div class="card-head">Cuentas</div>
             <div class="tabla-wrap"><table class="tabla una-linea"><thead><tr><th>USUARIO</th><th>NOMBRE</th><th>PUESTO</th><th>LABORATORIO</th><th>ESTADO</th><th></th></tr></thead><tbody id="usuarios-body"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+      <div id="admin-suc" class="oculto">
+        <div class="grid-2 grid-usuarios">
+          <div class="card">
+            <div class="card-head">Nueva sucursal</div>
+            <div class="card-body">
+              <div class="campo"><label for="suc-nombre">Nombre de la sucursal</label><input class="input" id="suc-nombre" maxlength="40" placeholder="Ej. Centro" onkeydown="if(event.key==='Enter') agregarSucursalApp()"></div>
+              <button class="btn" type="button" id="suc-agregar" style="width:100%" onclick="agregarSucursalApp()">Agregar sucursal</button>
+              <div class="sub" style="font-size:11px;margin-top:8px;line-height:1.5">Todas las sucursales reciben las mismas imágenes del día y cada una responde su propio control. Asigna a cada analista su sucursal al crearlo o editarlo.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">Sucursales</div>
+            <div class="tabla-wrap"><table class="tabla una-linea"><thead><tr><th>SUCURSAL</th><th>ANALISTAS</th><th>DESDE</th><th></th></tr></thead><tbody id="suc-body"></tbody></table></div>
           </div>
         </div>
       </div>
@@ -1177,10 +1198,27 @@ function entrarApp(abrirVentana) {
   if (abrirVentana) revisarVentana();
 }
 
+function hayVariasSucursales() { return !!(DATOS && DATOS.sucursales && DATOS.sucursales.length > 1); }
+function etiquetaSucursal() { return hayVariasSucursales() && PERFIL.sucursalNombre ? PERFIL.sucursalNombre : ''; }
+
 function pintarUsuarioLateral() {
   $('avatar').textContent = iniciales2(PERFIL);
   $('u-codigo').textContent = PERFIL.usuario;
-  $('u-lab').textContent = PERFIL.laboratorio || '';
+  $('u-lab').textContent = (PERFIL.laboratorio || '') + (etiquetaSucursal() ? ', ' + etiquetaSucursal() : '');
+  // El supervisor elige qué sucursal ver cuando la marca tiene más de una.
+  var ver = PERFIL.rol === 'supervisor' && hayVariasSucursales();
+  $('suc-lateral').classList.toggle('oculto', !ver);
+  if (ver) $('suc-select').innerHTML = DATOS.sucursales.map(function (x) { return '<option value="' + esc(x.codigo) + '"' + (x.codigo === (PERFIL.sucursal || '') ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('');
+}
+
+function cambiarSucursal(codigo) {
+  $('suc-select').disabled = true;
+  api('elegirSucursal', [codigo], function (r) {
+    $('suc-select').disabled = false;
+    if (!r.success) { toast(r.error, 'err'); return; }
+    PERFIL = r.perfil; usarDatos(r.datos); VENTANA.fecha = null; pintarTodo();
+    toast('Viendo la sucursal ' + PERFIL.sucursalNombre, 'ok');
+  }, function () { $('suc-select').disabled = false; });
 }
 
 function irA(p) {
@@ -1194,6 +1232,7 @@ function irA(p) {
 
 function pintarTodo() {
   if (!DATOS) return;
+  pintarUsuarioLateral();
   pintarEstado(); pintarInicio(); pintarEstadisticas(); pintarHistorial(); renderAtlas();
   if (PERFIL.rol === 'supervisor') { pintarBanco(); pintarAdmin(); }
 }
@@ -1687,6 +1726,14 @@ function pintarEstadisticas() {
     filaBarra('Especie equivocada', er.especie, er.especie * 100 / maxErr, true);
 
   var esSup = PERFIL.rol === 'supervisor';
+  var ps = esSup && est.porSucursal;
+  $('est-sucursales').classList.toggle('oculto', !ps);
+  if (ps) {
+    $('est-suc-tabla').innerHTML = '<div class="tb mono" style="font-size:10px;color:var(--mute)"><span>SUCURSAL</span><span>CONTROLES</span><span>CONCORDANCIA</span><span>RENDIMIENTO 1.ª</span><span>FALSOS NEG.</span></div>' +
+      est.porSucursal.map(function (f) {
+        return '<div class="tb"><span style="font-weight:600">' + esc(f.nombre) + (f.codigo === (PERFIL.sucursal || '') ? ' <span class="badge b-ok" style="margin-left:6px">Viendo</span>' : '') + '</span><span class="mono">' + f.controles + '</span><span style="display:flex;align-items:center;gap:8px"><span class="mono" style="width:38px' + (f.concordancia != null && f.concordancia < cr.concordancia ? ';color:var(--fail)' : '') + '">' + valor(f.concordancia, '%') + '</span><span class="bar" style="flex:1"><span style="width:' + (f.concordancia || 0) + '%"></span></span></span><span class="mono">' + valor(f.aprobacionDirecta, '%') + '</span><span class="mono"' + (f.falsosNegativos ? ' style="color:var(--fail)"' : '') + '>' + (f.falsosNegativos || 0) + '</span></div>';
+      }).join('');
+  }
   $('est-analistas').classList.toggle('oculto', !esSup);
   if (esSup) {
     var filas = est.porAnalista || [];
@@ -1813,7 +1860,7 @@ function abrirPerfil() {
   $('perfil-codigo').textContent = PERFIL.usuario;
   $('perfil-rol').textContent = esSup ? (PERFIL.admin ? 'Supervisor, administración' : 'Supervisor') : 'Analista';
   var dato = function (t, v) { return '<div class="dato"><span>' + t + '</span><span>' + esc(v || '—') + '</span></div>'; };
-  $('perfil-datos').innerHTML = dato('NOMBRE COMPLETO', PERFIL.nombre) + dato('PUESTO', PERFIL.puesto) + dato('USUARIO', PERFIL.usuario) + dato('LABORATORIO', PERFIL.laboratorio);
+  $('perfil-datos').innerHTML = dato('NOMBRE COMPLETO', PERFIL.nombre) + dato('PUESTO', PERFIL.puesto) + dato('USUARIO', PERFIL.usuario) + dato('LABORATORIO', PERFIL.laboratorio) + (etiquetaSucursal() ? dato('SUCURSAL', etiquetaSucursal()) : '');
   $('perfil-editar').classList.toggle('oculto', !esSup);
   $('modal-perfil').classList.add('on');
 }
@@ -1975,17 +2022,58 @@ function eliminarImagen(id) {
 var ADMIN = { tab: 'usuarios' };
 
 function pintarAdmin() {
-  var tabs = $('admin-tabs');
-  tabs.classList.toggle('oculto', !PERFIL.admin);
-  if (PERFIL.admin) chips('admin-tabs', [['usuarios', 'Usuarios'], ['labs', 'Laboratorios']], ADMIN.tab, function (v) { ADMIN.tab = v; pintarAdmin(); });
-  else ADMIN.tab = 'usuarios';
+  var tabs = [['usuarios', 'Usuarios'], ['suc', 'Sucursales']];
+  if (PERFIL.admin) tabs.push(['labs', 'Laboratorios']);
+  if (ADMIN.tab === 'labs' && !PERFIL.admin) ADMIN.tab = 'usuarios';
+  chips('admin-tabs', tabs, ADMIN.tab, function (v) { ADMIN.tab = v; pintarAdmin(); });
   $('admin-usuarios').classList.toggle('oculto', ADMIN.tab !== 'usuarios');
+  $('admin-suc').classList.toggle('oculto', ADMIN.tab !== 'suc');
   $('admin-labs').classList.toggle('oculto', ADMIN.tab !== 'labs');
   pintarUsuarios();
+  pintarSucursales();
   if (PERFIL.admin) pintarMarcas();
 }
 
-var NU = { rol: 'analista', marca: null };
+/* ------------------------------ sucursales ------------------------------ */
+
+function pintarSucursales() {
+  var lista = DATOS.sucursales || [];
+  $('suc-body').innerHTML = lista.map(function (x) {
+    var quitar = x.principal ? '<span class="sub" style="font-size:11px">Siempre activa</span>'
+      : '<div class="acciones">' + accion('quitar', x.codigo, 'Quitar sucursal', ICONO_BASURA, true).replace('data-u=', 'data-c=') + '</div>';
+    return '<tr><td style="font-weight:600">' + esc(x.nombre) + (x.codigo === (PERFIL.sucursal || '') ? ' <span class="badge b-ok" style="margin-left:6px">Viendo</span>' : '') + '</td><td class="mono">' + x.analistas + '</td><td class="sub">' + (x.creada ? fechaCorta(x.creada) : '—') + '</td><td>' + quitar + '</td></tr>';
+  }).join('');
+  $('suc-body').querySelectorAll('button[data-c]').forEach(function (b) { b.onclick = function () { quitarSucursalApp(this.dataset.c); }; });
+}
+
+function agregarSucursalApp() {
+  var nombre = $('suc-nombre').value.trim();
+  if (!nombre) { toast('Escribe el nombre de la sucursal', 'err'); return; }
+  $('suc-agregar').disabled = true;
+  api('agregarSucursal', [nombre], function (r) {
+    $('suc-agregar').disabled = false;
+    if (!r.success) { toast(r.error, 'err'); return; }
+    $('suc-nombre').value = '';
+    usarDatos(r.datos); pintarTodo(); pintarFormNuevo();
+    toast('Sucursal ' + nombre + ' agregada', 'ok');
+  }, function () { $('suc-agregar').disabled = false; });
+}
+
+function quitarSucursalApp(codigo) {
+  var x = (DATOS.sucursales || []).filter(function (y) { return y.codigo === codigo; })[0]; if (!x) return;
+  confirmar({
+    titulo: 'Quitar sucursal', boton: 'Quitar', peligro: true,
+    texto: 'La sucursal <b style="color:var(--text)">' + esc(x.nombre) + '</b> dejará de aparecer. Sus analistas pasan a la sucursal Principal y su historial se conserva.',
+    accion: function () {
+      api('quitarSucursal', [codigo], function (r) {
+        if (!r.success) { toast(r.error, 'err'); return; }
+        PERFIL = r.perfil; usarDatos(r.datos); pintarTodo(); pintarFormNuevo();
+      });
+    }
+  });
+}
+
+var NU = { rol: 'analista', marca: null, sucursal: null };
 
 // Campos de nombre, iniciales, número (o sufijo -SUP), puesto y laboratorio.
 // prefijo distingue el formulario de alta (nu) del de edición (ed).
@@ -2001,6 +2089,7 @@ function camposUsuario(prefijo, rol, valores) {
     '</div>' +
     '<div class="campo"><label for="' + prefijo + '-puesto">Puesto</label><input class="input" id="' + prefijo + '-puesto" value="' + esc(valores.puesto || '') + '" placeholder="' + (esSup ? 'Ej. Supervisor de parasitología' : 'Ej. Químico analista') + '"></div>' +
     (PERFIL.admin ? '<div class="campo"><label>Laboratorio</label><div id="' + prefijo + '-marca"></div></div>' : '') +
+    (!esSup && hayVariasSucursales() ? '<div class="campo"><label>Sucursal</label><div id="' + prefijo + '-sucursal"></div></div>' : '') +
     '<div class="sub" style="font-size:12px;margin:4px 0 12px">Usuario para iniciar sesión: <b class="mono" style="color:var(--accent)" id="' + prefijo + '-preview">—</b></div>';
 }
 
@@ -2012,6 +2101,21 @@ function selectorMarca(prefijo, codigo) {
   if (m) s.set(m.etiqueta);
   return s;
 }
+// Selector de sucursal (solo analistas de la propia marca, cuando hay más de una).
+function selectorSucursal(prefijo, codigo) {
+  if (!$(prefijo + '-sucursal')) return null;
+  var nombres = DATOS.sucursales.map(function (x) { return x.nombre; });
+  var s = new Selector($(prefijo + '-sucursal'), { placeholder: 'Selecciona la sucursal', items: function () { return nombres; } });
+  var x = DATOS.sucursales.filter(function (y) { return y.codigo === (codigo || ''); })[0];
+  s.set(x ? x.nombre : nombres[0]);
+  return s;
+}
+function codigoSucursal(selector) {
+  if (!selector) return undefined;
+  var x = DATOS.sucursales.filter(function (y) { return y.nombre === selector.get(); })[0];
+  return x ? x.codigo : '';
+}
+
 function codigoMarca(selector, defecto) {
   if (!selector || !selector.get()) return defecto;
   var m = DATOS.marcas.filter(function (x) { return x.etiqueta === selector.get(); })[0];
@@ -2032,6 +2136,7 @@ function pintarFormNuevo() {
     '<div class="sub" style="font-size:11px;margin-top:8px;line-height:1.5">Se genera una contraseña temporal de 4 dígitos. La persona la cambia al entrar por primera vez.</div>';
   if (PERFIL.admin) chips('nu-rol', [['analista', 'Analista'], ['supervisor', 'Supervisor']], NU.rol, function (v) { NU.rol = v; pintarFormNuevo(); });
   NU.marca = selectorMarca('nu', PERFIL.marca);
+  NU.sucursal = selectorSucursal('nu', PERFIL.sucursal);
 }
 
 var ICONO_EDITAR = '<path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path>';
@@ -2050,7 +2155,7 @@ function pintarUsuarios() {
     var acciones = gestionable
       ? '<div class="acciones">' + accion('editar', u.usuario, 'Editar datos', ICONO_EDITAR) + accion('reset', u.usuario, 'Restablecer contraseña', ICONO_LLAVE_SM) + accion('eliminar', u.usuario, 'Eliminar cuenta', ICONO_BASURA, true) + '</div>'
       : (propio ? '<span class="sub" style="font-size:11px">Tu cuenta</span>' : '');
-    return '<tr><td class="mono" style="font-weight:500">' + esc(u.usuario) + '</td><td>' + esc(u.nombre) + '</td><td class="sub">' + esc(u.puesto || (u.rol === 'supervisor' ? 'Supervisor' : 'Analista')) + '</td><td class="sub nw">' + esc(u.laboratorio) + '</td><td class="nw">' + estado + '</td><td>' + acciones + '</td></tr>';
+    return '<tr><td class="mono" style="font-weight:500">' + esc(u.usuario) + '</td><td>' + esc(u.nombre) + '</td><td class="sub">' + esc(u.puesto || (u.rol === 'supervisor' ? 'Supervisor' : 'Analista')) + '</td><td class="sub nw">' + esc(u.laboratorio) + (u.marca === PERFIL.marca && hayVariasSucursales() && u.rol === 'analista' ? ', ' + esc(u.sucursalNombre) : '') + '</td><td class="nw">' + estado + '</td><td>' + acciones + '</td></tr>';
   }).join('');
   $('usuarios-body').querySelectorAll('button[data-a]').forEach(function (b) {
     b.onclick = function () {
@@ -2071,6 +2176,7 @@ function crearUsuarioApp() {
   var datos = datosForm('nu');
   datos.rol = PERFIL.admin ? NU.rol : 'analista';
   datos.marca = codigoMarca(NU.marca, PERFIL.marca);
+  datos.sucursal = codigoSucursal(NU.sucursal);
   api('crearUsuario', [datos], function (r) {
     if (!r.success) { toast(r.error, 'err'); return; }
     pintarFormNuevo();
@@ -2105,7 +2211,7 @@ function eliminarUsuario(usuario) {
 
 /* ------------------------- edición de datos ------------------------- */
 
-var ED = { usuario: null, marca: null };
+var ED = { usuario: null, marca: null, sucursal: null };
 
 function abrirEditar(usuario) {
   var u = usuario === PERFIL.usuario ? null : DATOS.usuarios.filter(function (x) { return x.usuario === usuario; })[0];
@@ -2114,6 +2220,7 @@ function abrirEditar(usuario) {
   $('ed-titulo').textContent = u ? 'Editar ' + usuario : 'Editar mis datos';
   $('ed-form').innerHTML = camposUsuario('ed', v.rol, v);
   ED.marca = selectorMarca('ed', v.marca);
+  ED.sucursal = v.marca === PERFIL.marca ? selectorSucursal('ed', v.sucursal) : null;
   previewUsuario('ed');
   $('modal-editar').classList.add('on');
 }
@@ -2121,6 +2228,7 @@ function abrirEditar(usuario) {
 function guardarEdicion() {
   var datos = datosForm('ed');
   if (ED.marca) datos.marca = codigoMarca(ED.marca, '');
+  if (ED.sucursal) datos.sucursal = codigoSucursal(ED.sucursal);
   $('ed-guardar').disabled = true;
   api('editarUsuario', [ED.usuario, datos], function (r) {
     $('ed-guardar').disabled = false;

@@ -61,10 +61,12 @@ var MARCAS_INICIALES = [
 
 var HOJAS = {
   Marcas: ['codigo', 'numero', 'nombre', 'zonaHoraria', 'activa', 'esOrigen'],
-  Usuarios: ['usuario', 'nombre', 'marca', 'rol', 'admin', 'hash', 'salt', 'temporal', 'activo', 'creado', 'iniciales', 'numero', 'puesto'],
+  Usuarios: ['usuario', 'nombre', 'marca', 'rol', 'admin', 'hash', 'salt', 'temporal', 'activo', 'creado', 'iniciales', 'numero', 'puesto', 'sucursal'],
+  // Sucursales de cada marca. La sucursal "Principal" no se guarda: es la de código vacío.
+  Sucursales: ['marca', 'codigo', 'nombre', 'activa', 'creada'],
   BancoImagenes: ['id', 'marca', 'compartida', 'tipo', 'parasito', 'fuente', 'fileId', 'thumbId', 'fechaSubida', 'estado', 'medio'],
   Asignaciones: ['fecha', 'marca', 'orden', 'tipo', 'idImagen', 'fileId', 'parasito', 'fuente', 'medio', 'thumbId'],
-  Registros: ['id', 'fecha', 'marca', 'usuario', 'hora', 'respuesta1', 'respuesta2', 'estado', 'intento']
+  Registros: ['id', 'fecha', 'marca', 'usuario', 'hora', 'respuesta1', 'respuesta2', 'estado', 'intento', 'sucursal']
 };
 
 var NEGATIVO = 'Negativo a parásitos';
@@ -237,8 +239,86 @@ function perfilDe_(u, marca) {
     admin: u.admin === 'SI',
     esOrigen: marca.esOrigen === 'SI',
     zona: marca.zonaHoraria || CONFIG.ZONA_DEFAULT,
-    temporal: u.temporal === 'SI'
+    temporal: u.temporal === 'SI',
+    sucursal: sucursalValida_(u.marca, u.sucursal),
+    sucursalNombre: nombreSucursal_(u.marca, sucursalValida_(u.marca, u.sucursal))
   };
+}
+
+/* ========================= sucursales ========================= */
+
+// Cada marca tiene la sucursal "Principal" (código vacío) y las que se agreguen.
+// Todas reciben las mismas imágenes del día; cada una responde su propio control.
+var SUCURSAL_PRINCIPAL = 'Principal';
+
+function sucursalesMarca_(marca) {
+  return leer_('Sucursales').filter(function (x) { return x.marca === marca && x.activa === 'SI'; });
+}
+function sucursalValida_(marca, codigo) {
+  codigo = String(codigo || '');
+  return codigo && sucursalesMarca_(marca).some(function (x) { return x.codigo === codigo; }) ? codigo : '';
+}
+function nombreSucursal_(marca, codigo) {
+  if (!codigo) return SUCURSAL_PRINCIPAL;
+  var x = leer_('Sucursales').filter(function (y) { return y.marca === marca && y.codigo === codigo; })[0];
+  return x ? x.nombre : codigo;
+}
+// Sucursal con la que trabaja la sesión ('' = Principal).
+function ambito_(p) { return (p && p.sucursal) || ''; }
+// Fecha desde la que existe la sucursal: antes no hubo control que responder.
+function desdeSucursal_(p) {
+  var c = ambito_(p);
+  if (!c) return '';
+  var x = leer_('Sucursales').filter(function (y) { return y.marca === p.marca && y.codigo === c; })[0];
+  return x ? x.creada : '';
+}
+
+function sucursalesLista_(p) {
+  var usuarios = leer_('Usuarios').filter(function (u) { return u.marca === p.marca && u.activo === 'SI'; });
+  var cuenta = function (c) { return usuarios.filter(function (u) { return (u.sucursal || '') === c && u.rol === 'analista'; }).length; };
+  return [{ codigo: '', nombre: SUCURSAL_PRINCIPAL, analistas: cuenta(''), principal: true }].concat(sucursalesMarca_(p.marca).map(function (x) {
+    return { codigo: x.codigo, nombre: x.nombre, analistas: cuenta(x.codigo), creada: x.creada };
+  }));
+}
+
+function agregarSucursal(token, nombre) {
+  var p = sesion_(token, 'supervisor');
+  nombre = String(nombre || '').trim();
+  if (!nombre) return { success: false, error: 'Escribe el nombre de la sucursal' };
+  if (nombre.length > 40) return { success: false, error: 'El nombre es muy largo' };
+  return conBloqueo_(function () {
+    var todas = leer_('Sucursales').filter(function (x) { return x.marca === p.marca; });
+    var activas = todas.filter(function (x) { return x.activa === 'SI'; });
+    if (normalizarRespuesta_(nombre) === normalizarRespuesta_(SUCURSAL_PRINCIPAL) ||
+        activas.some(function (x) { return normalizarRespuesta_(x.nombre) === normalizarRespuesta_(nombre); })) {
+      return { success: false, error: 'Ya existe una sucursal con ese nombre' };
+    }
+    var codigo = 'S' + (todas.length + 1);
+    agregar_('Sucursales', { marca: p.marca, codigo: codigo, nombre: nombre, activa: 'SI', creada: hoy_(p) });
+    return { success: true, codigo: codigo, datos: datos_(p) };
+  });
+}
+
+// Quitar una sucursal: deja de aparecer; sus analistas pasan a la Principal y su historial se conserva.
+function quitarSucursal(token, codigo) {
+  var p = sesion_(token, 'supervisor');
+  return conBloqueo_(function () {
+    var x = leer_('Sucursales').filter(function (y) { return y.marca === p.marca && y.codigo === codigo && y.activa === 'SI'; })[0];
+    if (!x) return { success: false, error: 'Sucursal no encontrada' };
+    actualizar_('Sucursales', x._fila, { activa: 'NO' });
+    leer_('Usuarios').forEach(function (u) { if (u.marca === p.marca && u.sucursal === codigo) actualizar_('Usuarios', u._fila, { sucursal: '' }); });
+    if (p.sucursal === codigo) { p.sucursal = ''; p.sucursalNombre = SUCURSAL_PRINCIPAL; guardarSesion_(token, p); }
+    return { success: true, perfil: p, datos: datos_(p) };
+  });
+}
+
+// El supervisor elige qué sucursal ver; todas las pantallas cambian a esa sucursal.
+function elegirSucursal(token, codigo) {
+  var p = sesion_(token, 'supervisor');
+  p.sucursal = sucursalValida_(p.marca, codigo);
+  p.sucursalNombre = nombreSucursal_(p.marca, p.sucursal);
+  guardarSesion_(token, p);
+  return { success: true, perfil: p, datos: datos_(p) };
 }
 
 function guardarSesion_(token, perfil) {
@@ -436,7 +516,7 @@ function crearAsignacion_(perfil, fecha, existentes) {
 
 function registrosHoy_(perfil) {
   var fecha = hoy_(perfil);
-  return registrosMarca_(perfil.marca).filter(function (r) { return r.fecha === fecha; });
+  return registrosMarca_(perfil.marca, ambito_(perfil)).filter(function (r) { return r.fecha === fecha; });
 }
 
 function estadoDeRegistros_(registros) {
@@ -503,7 +583,8 @@ function enviarRespuesta(token, respuesta1, respuesta2) {
     var intento = estado.intentosUsados + 1;
     var registro = {
       id: nuevoId_(), fecha: hoy_(p), marca: p.marca, usuario: p.usuario, hora: ahora_(p),
-      respuesta1: respuesta1, respuesta2: respuesta2, estado: correcto ? 'Aprobado' : 'Rechazado', intento: intento
+      respuesta1: respuesta1, respuesta2: respuesta2, estado: correcto ? 'Aprobado' : 'Rechazado', intento: intento,
+      sucursal: ambito_(p)
     };
     agregar_('Registros', registro);
     return {
@@ -519,6 +600,7 @@ function enviarRespuesta(token, respuesta1, respuesta2) {
 // guarda en memoria y así el cambio de pestaña es inmediato.
 function datos_(p) {
   var d = { hoy: controlHoy_(p), indicadores: indicadores_(p), historial: historial_(p), atlas: atlas_(p), especiesBanco: especiesBanco_(p), estadisticas: estadisticas_(p) };
+  d.sucursales = sucursalesLista_(p);
   if (p.rol === 'supervisor') {
     d.banco = { Positiva: banco_(p, 'Positiva'), Negativa: banco_(p, 'Negativa') };
     d.usuarios = usuarios_(p);
@@ -543,13 +625,16 @@ function registroValido_(r) {
   return /^\d{4}-\d{2}-\d{2}$/.test(r.fecha) && (r.estado === 'Aprobado' || r.estado === 'Rechazado');
 }
 
-function registrosMarca_(marca) {
-  return leer_('Registros').filter(function (r) { return r.marca === marca && registroValido_(r); });
+// Con sucursal, solo los registros de esa sucursal ('' = Principal); sin ella, los de toda la marca.
+function registrosMarca_(marca, sucursal) {
+  return leer_('Registros').filter(function (r) {
+    return r.marca === marca && registroValido_(r) && (sucursal === undefined || (r.sucursal || '') === sucursal);
+  });
 }
 
-function registrosPorFecha_(marca) {
+function registrosPorFecha_(marca, sucursal) {
   var porFecha = {};
-  registrosMarca_(marca).forEach(function (r) {
+  registrosMarca_(marca, sucursal).forEach(function (r) {
     (porFecha[r.fecha] = porFecha[r.fecha] || []).push(r);
   });
   return porFecha;
@@ -561,7 +646,8 @@ function historial_(p) {
   var hoy = hoy_(p);
   var esSup = p.rol === 'supervisor';
   var porFecha = asignacionesPorFecha_(p.marca);
-  var registros = registrosMarca_(p.marca);
+  var registros = registrosMarca_(p.marca, ambito_(p));
+  var creada = desdeSucursal_(p);
   var conRespuesta = {};
   registros.forEach(function (r) { conRespuesta[r.fecha] = true; });
 
@@ -582,7 +668,7 @@ function historial_(p) {
     return f;
   });
   Object.keys(porFecha).forEach(function (fecha) {
-    if (fecha < hoy && !conRespuesta[fecha]) {
+    if (fecha < hoy && fecha >= creada && !conRespuesta[fecha]) {
       filas.push(medios({ fecha: fecha, usuario: '—', hora: '', respuesta1: '', respuesta2: '', intento: '', estado: 'Sin respuesta' }));
     }
   });
@@ -604,7 +690,7 @@ function indicadores_(p) {
   var asignadas = leer_('Asignaciones').filter(function (a) { return a.marca === p.marca; });
   var inicio = asignadas.reduce(function (min, a) { return a.fecha < min ? a.fecha : min; }, hoy);
   if (inicio > desde) desde = inicio;
-  var porDia = registrosPorFecha_(p.marca);
+  var porDia = registrosPorFecha_(p.marca, ambito_(p));
 
   var res = { dias: 0, primerIntento: 0, aprobadoReintento: 0, noAprobado: 0, sinRespuesta: 0, desde: desde, ultimo: null };
   for (var f = desde; f <= hoy; f = sumarDias_(f, 1)) {
@@ -650,11 +736,12 @@ function finDeMes_(mes) { return sumarDias_(sumarMeses_(mes + '-01', 1), -1); }
 function diasControl_(p, desde, hasta) {
   var hoy = hoy_(p);
   var asignaciones = asignacionesPorFecha_(p.marca);
-  var registros = registrosPorFecha_(p.marca);
+  var registros = registrosPorFecha_(p.marca, ambito_(p));
+  var creada = desdeSucursal_(p);
   var dias = [];
   Object.keys(asignaciones).sort().forEach(function (f) {
     var a = asignaciones[f];
-    if (f < desde || f > hasta || f > hoy || !a.A || !a.B) return;
+    if (f < desde || f > hasta || f > hoy || f < creada || !a.A || !a.B) return;
     var regs = (registros[f] || []).slice().sort(function (x, y) { return Number(x.intento) - Number(y.intento); });
     var e = estadoDeRegistros_(regs);
     if (f === hoy && !e.aprobado && !e.agotado) return;
@@ -788,11 +875,22 @@ function estadisticas_(p) {
         return { usuario: u, controles: x.realizados, concordancia: x.concordancia, aprobacionDirecta: x.aprobacionDirecta, noAprobados: x.noAprobados, falsosNegativos: x.errores.falsoNegativo };
       });
     }
+    if (p.rol === 'supervisor' && sucursalesMarca_(p.marca).length) m.porSucursal = porSucursalMes_(p, mes);
     out.meses.push(m);
     if (m.actual.concordancia != null) out.serieMensual.push({ mes: mes, valor: m.actual.concordancia });
   });
   out.meses.reverse();
   return out;
+}
+
+// Comparación de las sucursales de la marca en un mes.
+function porSucursalMes_(p, mes) {
+  var hasta = finDeMes_(mes) < hoy_(p) ? finDeMes_(mes) : hoy_(p);
+  return sucursalesLista_(p).map(function (s) {
+    var q = JSON.parse(JSON.stringify(p)); q.sucursal = s.codigo;
+    var m = metricas_(diasControl_(q, mes + '-01', hasta));
+    return { codigo: s.codigo, nombre: s.nombre, controles: m.realizados, concordancia: m.concordancia, aprobacionDirecta: m.aprobacionDirecta, falsosNegativos: m.errores.falsoNegativo, cumplimiento: m.cumplimiento };
+  });
 }
 
 var MESES_NOMBRE = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -846,7 +944,7 @@ function exportarExcel(token, mes) {
     var marca = marca_(p.marca);
     hoja.getRange('A1:G2').setValues([
       ['Mes y año:', datos.etiqueta, '', 'Área:', 'Parasitología', '', ''],
-      ['Laboratorio:', marca ? marca.nombre : p.laboratorio, '', '', '', '', '']
+      ['Laboratorio:', marca ? marca.nombre : p.laboratorio, '', sucursalesMarca_(p.marca).length ? 'Sucursal:' : '', sucursalesMarca_(p.marca).length ? nombreSucursal_(p.marca, ambito_(p)) : '', '', '']
     ]);
     hoja.getRange('B1:C1').merge(); hoja.getRange('B2:C2').merge(); hoja.getRange('E1:G1').merge();
     hoja.getRange('A1:A2').setFontWeight('bold'); hoja.getRange('D1').setFontWeight('bold');
@@ -987,7 +1085,7 @@ function grupoParasito_(nombre) {
 function atlas_(p) {
   var hoy = hoy_(p);
   var asignaciones = asignacionesPorFecha_(p.marca);
-  var registros = registrosPorFecha_(p.marca);
+  var registros = registrosPorFecha_(p.marca, ambito_(p));
   var mapa = {};
   Object.keys(asignaciones).forEach(function (fecha) {
     var regs = (registros[fecha] || []).slice().sort(function (x, y) { return Number(x.intento) - Number(y.intento); });
@@ -1118,8 +1216,10 @@ function reemplazarEnHoy_(eliminada) {
     if (!m) return;
     var perfil = { marca: m.codigo, esOrigen: m.esOrigen === 'SI', zona: m.zonaHoraria || CONFIG.ZONA_DEFAULT };
     if (a.fecha !== hoy_(perfil)) return;
-    var estado = estadoDeRegistros_(registrosHoy_(perfil));
-    if (estado.aprobado || estado.agotado) return;
+    // Las sucursales comparten las imágenes: si alguna ya terminó, no se cambian.
+    var porSucursal = {};
+    registrosMarca_(a.marca).filter(function (r) { return r.fecha === a.fecha; }).forEach(function (r) { (porSucursal[r.sucursal || ''] = porSucursal[r.sucursal || ''] || []).push(r); });
+    if (Object.keys(porSucursal).some(function (k) { var e = estadoDeRegistros_(porSucursal[k]); return e.aprobado || e.agotado; })) return;
 
     var usadasHoy = asignaciones.filter(function (x) { return x.marca === a.marca && x.fecha === a.fecha; }).map(function (x) { return x.idImagen; });
     var pool = poolMarca_(leer_('BancoImagenes'), perfil, a.tipo).filter(function (b) { return usadasHoy.indexOf(b.id) === -1; });
@@ -1148,7 +1248,8 @@ function usuarios_(p) {
     return {
       usuario: u.usuario, nombre: u.nombre, iniciales: u.iniciales, numero: u.numero, puesto: u.puesto,
       marca: u.marca, laboratorio: marcas[u.marca] || u.marca, rol: u.rol, admin: u.admin === 'SI',
-      activo: u.activo === 'SI', temporal: u.temporal === 'SI', creado: u.creado
+      activo: u.activo === 'SI', temporal: u.temporal === 'SI', creado: u.creado,
+      sucursal: sucursalValida_(u.marca, u.sucursal), sucursalNombre: nombreSucursal_(u.marca, sucursalValida_(u.marca, u.sucursal))
     };
   });
   lista.sort(function (a, b) { return (a.marca + a.usuario) > (b.marca + b.usuario) ? 1 : -1; });
@@ -1204,7 +1305,8 @@ function crearUsuario(token, datos) {
     agregar_('Usuarios', {
       usuario: d.usuario, nombre: d.nombre, marca: marca, rol: rol, admin: 'NO', hash: hash_(temporal, salt),
       salt: salt, temporal: 'SI', activo: 'SI', creado: hoy_(p),
-      iniciales: d.iniciales, numero: d.numero, puesto: d.puesto
+      iniciales: d.iniciales, numero: d.numero, puesto: d.puesto,
+      sucursal: rol === 'analista' ? sucursalValida_(marca, datos.sucursal) : ''
     });
     return { success: true, usuario: d.usuario, password: temporal };
   });
@@ -1227,7 +1329,10 @@ function editarUsuario(token, usuario, datos) {
     if (d.usuario !== u.usuario && usuarios.some(function (x) { return x.usuario === d.usuario; })) {
       return { success: false, error: 'El usuario ' + d.usuario + ' ya existe.' };
     }
-    actualizar_('Usuarios', u._fila, { usuario: d.usuario, nombre: d.nombre, iniciales: d.iniciales, numero: d.numero, puesto: d.puesto, marca: marca });
+    var cambios = { usuario: d.usuario, nombre: d.nombre, iniciales: d.iniciales, numero: d.numero, puesto: d.puesto, marca: marca };
+    if (u.rol === 'analista' && datos.sucursal !== undefined) cambios.sucursal = sucursalValida_(marca, datos.sucursal);
+    if (marca !== u.marca) cambios.sucursal = '';
+    actualizar_('Usuarios', u._fila, cambios);
 
     var res = { success: true, usuario: d.usuario };
     if (u.usuario === p.usuario) {

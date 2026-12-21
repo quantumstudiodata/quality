@@ -74,3 +74,13 @@ Si en la versión anterior alguien respondió con un usuario sin número (por
 ejemplo `EMAR` o `MPWN`), ejecuta una vez `unificarUsuariosAnteriores` desde el
 editor de Apps Script. Sus respuestas pasan a la cuenta actual (`EMAR1`,
 `MPWN1`). La lista está en `CUENTAS_ANTERIORES`, dentro de `Code.gs`.
+
+## Sucursales
+
+Cada marca tiene la sucursal **Principal** y puede agregar más en
+Administración → Sucursales. Todas reciben las mismas imágenes del día y cada
+una responde su propio control (sus respuestas, historial, Atlas y estadísticas
+son independientes). El analista pertenece a una sucursal; el supervisor elige en
+el menú lateral qué sucursal ver y en Estadísticas tiene la comparación por
+sucursal. Al quitar una sucursal, sus analistas pasan a la Principal y su
+historial se conserva.
