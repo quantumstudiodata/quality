@@ -1452,6 +1452,36 @@ function configurarInicial() {
   return mensaje;
 }
 
+/* ====================== diagnóstico de la hoja ====================== */
+
+// Ejecutar desde el editor si no aparecen los usuarios: dice qué hoja de
+// cálculo está usando el script, qué pestañas tiene y cuántos usuarios lee.
+function diagnosticoUsuarios() {
+  var ss = libro_();
+  var lineas = ['Hoja de cálculo: "' + ss.getName() + '"',
+    'Pestañas: ' + ss.getSheets().map(function (h) { return h.getName(); }).join(', ')];
+  var sh = ss.getSheetByName('Usuarios');
+  if (!sh) {
+    lineas.push('No hay una pestaña llamada exactamente "Usuarios".');
+  } else {
+    var datos = sh.getDataRange().getValues();
+    lineas.push('Encabezados de Usuarios: ' + (datos[0] || []).join(', '));
+    var usuarios = leer_('Usuarios');
+    lineas.push('Renglones con datos: ' + usuarios.length);
+    var porMarca = {};
+    usuarios.forEach(function (u) {
+      var k = (u.marca || '(sin marca)') + (u.activo === 'SI' ? '' : ' (inactivos)');
+      porMarca[k] = (porMarca[k] || 0) + 1;
+    });
+    Object.keys(porMarca).forEach(function (k) { lineas.push('  ' + k + ': ' + porMarca[k]); });
+    var faltan = HOJAS.Usuarios.filter(function (h) { return (datos[0] || []).indexOf(h) === -1; });
+    if (faltan.length) lineas.push('Faltan columnas: ' + faltan.join(', '));
+  }
+  var mensaje = lineas.join('\n');
+  Logger.log(mensaje);
+  return mensaje;
+}
+
 /* ============ unificación de cuentas de la versión anterior ============ */
 
 // Antes de esta versión algunas personas respondían con su usuario sin número.
