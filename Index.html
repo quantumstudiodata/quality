@@ -484,9 +484,24 @@ body{font-size:14px;line-height:1.45;background:radial-gradient(800px 560px at 1
 .sel-btn{height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-size:14px;padding:0 14px}
 .sel-btn:hover{border-color:rgba(255,255,255,.22)}
 .sel.abierto .sel-btn{border-color:rgba(255,255,255,.34);box-shadow:0 0 0 3px rgba(255,255,255,.06)}
-.sel-panel{border-radius:18px;border:1px solid rgba(255,255,255,.12);background:#1a2128;box-shadow:0 24px 50px -10px rgba(0,0,0,.7)}
-.sel-op{min-height:36px;border-radius:10px;font-size:13.5px}
-.sel-op.elegida{color:var(--text)}
+.sel-panel{border-radius:18px;border:1px solid rgba(255,255,255,.12);background:var(--reflejo),rgba(24,30,37,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 50px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.sel-buscar-wrap{padding:10px 14px;border-bottom-color:rgba(255,255,255,.08)}
+.sel-lista{padding:6px}
+.sel-op{min-height:38px;border-radius:12px;font-size:13.5px;padding:0 12px;transition:background .15s}
+.sel-op:hover,.sel-op.activa{background:rgba(255,255,255,.07)}
+.sel-op.elegida{color:var(--text);font-weight:600;justify-content:space-between}
+.sel-op.elegida::after{content:"";width:14px;height:14px;flex-shrink:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23eef2f5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") no-repeat center}
+.sel-lista::-webkit-scrollbar{width:0}
+.sel-lista{scrollbar-width:none}
+/* menús simples (mes, sucursal): mismo diseño, sin buscador */
+.sel.simple .sel-btn{height:42px;border-radius:999px;padding:0 16px;font-weight:600;background:rgba(255,255,255,.05)}
+.sel.simple{width:auto;min-width:150px}
+.sel.simple .sel-panel{min-width:100%;right:auto;white-space:nowrap}
+.sel.simple .sel-op{min-height:36px}
+.sel.simple[aria-disabled="true"] .sel-btn{opacity:.5;pointer-events:none}
+.suc-lateral .sel.simple{min-width:0;width:100%}
+.suc-lateral .sel.simple .sel-btn{height:32px;border-radius:12px;padding:0 8px;font-size:11.5px;gap:4px}
+.suc-lateral .sel.simple .sel-panel{min-width:210px}
 
 /* opciones tipo pastilla */
 .chips{padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);gap:2px}
@@ -1541,6 +1556,60 @@ Selector.prototype.set = function (v) {
 };
 Selector.prototype.get = function () { return this.valor; };
 document.addEventListener('mousedown', function (e) { if (SEL_ABIERTO && !SEL_ABIERTO.el.contains(e.target)) SEL_ABIERTO.cerrar(); });
+
+// Menú simple con el diseño de la página sobre un <select> nativo, que queda
+// oculto y sigue siendo la fuente del valor: el código que llena sus <option>,
+// lee .value o escucha onchange no cambia.
+function MenuSimple(select) {
+  var self = this;
+  this.select = select;
+  var el = this.el = document.createElement('div');
+  el.className = 'sel simple';
+  el.innerHTML = '<button type="button" class="sel-btn" aria-haspopup="listbox"><span class="sel-val"></span>' + CHEVRON + '</button><div class="sel-panel"><div class="sel-lista" role="listbox"></div></div>';
+  select.style.display = 'none';
+  select.parentNode.insertBefore(el, select.nextSibling);
+  this.btn = el.querySelector('.sel-btn'); this.box = el.querySelector('.sel-lista');
+  this.btn.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+  this.btn.onclick = function () { el.classList.contains('abierto') ? self.cerrar() : self.abrir(); };
+  this.btn.onkeydown = function (e) { if (e.key === 'Escape') self.cerrar(); };
+  new MutationObserver(function () { self.sync(); }).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  this.sync();
+}
+MenuSimple.prototype.sync = function () {
+  var o = this.select.options[this.select.selectedIndex];
+  this.el.querySelector('.sel-val').textContent = o ? o.textContent : '';
+  this.el.style.display = this.select.options.length ? '' : 'none';
+  this.el.setAttribute('aria-disabled', this.select.disabled ? 'true' : 'false');
+};
+MenuSimple.prototype.abrir = function () {
+  if (this.select.disabled) return;
+  if (SEL_ABIERTO && SEL_ABIERTO !== this) SEL_ABIERTO.cerrar();
+  SEL_ABIERTO = this;
+  var self = this, r = this.el.getBoundingClientRect();
+  this.el.classList.toggle('arriba', window.innerHeight - r.bottom < 260 && r.top > 260);
+  this.box.innerHTML = [].map.call(this.select.options, function (o, i) {
+    return '<button type="button" role="option" class="sel-op' + (i === self.select.selectedIndex ? ' elegida' : '') + '" data-i="' + i + '">' + esc(o.textContent) + '</button>';
+  }).join('');
+  this.box.querySelectorAll('.sel-op').forEach(function (b) {
+    b.onclick = function () {
+      var i = Number(this.dataset.i);
+      self.cerrar();
+      if (i === self.select.selectedIndex) return;
+      self.select.selectedIndex = i; self.sync();
+      self.select.dispatchEvent(new Event('change'));
+    };
+  });
+  this.el.classList.add('abierto');
+  // Que el panel no se salga de la pantalla por la derecha.
+  var p = this.el.querySelector('.sel-panel'); p.style.left = ''; p.style.right = '';
+  var pr = p.getBoundingClientRect();
+  if (pr.right > window.innerWidth - 8) { p.style.left = 'auto'; p.style.right = '0'; }
+  var el = this.box.querySelector('.elegida'); if (el) el.scrollIntoView({ block: 'nearest' });
+};
+MenuSimple.prototype.cerrar = function () { this.el.classList.remove('abierto'); if (SEL_ABIERTO === this) SEL_ABIERTO = null; };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && SEL_ABIERTO instanceof MenuSimple) SEL_ABIERTO.cerrar(); });
+function mejorarMenus() { ['suc-select', 'est-mes'].forEach(function (id) { var s = document.getElementById(id); if (s && !s._menu) s._menu = new MenuSimple(s); }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mejorarMenus); else mejorarMenus();
 
 /* ======================= hallazgos sin límite ======================= */
 
