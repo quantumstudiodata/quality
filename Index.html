@@ -809,6 +809,67 @@ main{max-width:1240px;padding:34px 36px 60px}
   .nav:has(.nav-btn:nth-child(6)) .nav-btn.on span{display:none}
   .nav:has(.nav-btn:nth-child(6)) .nav-btn.on{padding:0 14px}
 }
+
+/* ---------- estructura del panel de Gestaly: administración ---------- */
+.cab-g{display:flex;flex-direction:column;gap:6px}
+.migas-g{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--faint)}
+.migas-g span{margin:0 6px;opacity:.6}
+.sub-g{font-size:14px;color:var(--sub);max-width:640px;line-height:1.5}
+.chip .n,.card-head .n{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--faint);margin-left:4px}
+.chip.on .n{color:var(--sub)}
+#pane-admin .card-head{justify-content:space-between}
+.btn-mas{display:inline-flex;align-items:center;gap:10px;height:38px;padding:0 5px 0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text);font-size:13.5px;font-weight:600}
+.btn-mas i{width:28px;height:28px;border-radius:50%;background:#eef2f5;display:flex;align-items:center;justify-content:center}
+.btn-mas:hover{border-color:rgba(255,255,255,.26);background:rgba(255,255,255,.09)}
+.btn-mas:hover i{background:#fff}
+.filtros-g{display:flex;gap:10px;padding:14px 16px 4px}
+.buscar-g{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--mute)}
+.buscar-g:focus-within{border-color:rgba(255,255,255,.3)}
+.buscar-g input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:13.5px}
+.buscar-g input::placeholder{color:var(--mute)}
+.filtro-g{width:200px;flex-shrink:0}
+.filtro-g .sel-btn{height:42px}
+.tabla-g td{vertical-align:middle;padding-top:11px;padding-bottom:11px}
+.tabla-g th:first-child,.tabla-g td:first-child{padding-left:20px}
+.persona-g{display:flex;align-items:center;gap:12px;min-width:0}
+.persona-g .avatar{width:34px;height:34px;font-size:12px;flex-shrink:0;box-shadow:none}
+.persona-g b{display:block;font-size:13.5px;font-weight:600}
+.persona-g div>span{display:block;font-size:12px;color:var(--sub);margin-top:1px}
+.persona-g em{font-style:normal}
+.tu-g{font-style:normal;font-size:10.5px;font-weight:600;padding:2px 7px;margin-left:6px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--sub);vertical-align:1px}
+.solo-cel{display:none}
+.etq-g{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:500;color:#cfd7de;white-space:nowrap}
+.filas-g{padding:6px 14px 12px}
+.fila-g{display:flex;align-items:center;gap:14px;padding:12px 6px;border-top:1px solid var(--line)}
+.fila-g:first-child{border-top:0}
+.ico-g{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;color:var(--sub);flex-shrink:0}
+.txt-g{flex:1;min-width:0}
+.txt-g b{display:block;font-size:14px;font-weight:600}
+.txt-g span{display:block;font-size:12.5px;color:var(--sub);margin-top:2px}
+.fila-g .pill{margin-right:6px}
+.nota-g{font-size:12.5px;color:var(--mute);margin-top:12px;line-height:1.5;padding:0 4px}
+.ventana-g{max-width:460px!important;padding:24px!important}
+.cab-v{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.tit-v{font-size:18px;font-weight:600}
+.pie-v{display:flex;justify-content:flex-end;gap:8px;padding-top:16px;margin-top:4px;border-top:1px solid var(--line)}
+.pie-v .btn{height:40px}
+.pie-v .btn-sec{height:40px}
+@media(max-width:700px){
+  .filtros-g{flex-direction:column}
+  .filtro-g{width:100%}
+  .filtros-g .buscar-g{flex:none}
+  .tabla-g .acciones{justify-content:flex-end}
+  .tabla-g thead{display:none}
+  .tabla-g tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 10px;padding:12px 16px;border-top:1px solid var(--line)}
+  .tabla-g td{padding:0!important;border:0!important}
+  .tabla-g td:nth-child(2),.tabla-g td:nth-child(3){display:none}
+  .tabla-g td:nth-child(5){grid-column:1/-1}
+  .tabla-g td:nth-child(5):empty{display:none}
+  .solo-cel{display:inline}
+  .btn-mas{font-size:0;gap:0;padding:0 5px}
+  .fila-g{flex-wrap:wrap}
+  .ventana-g{padding:20px!important}
+}
 </style>
 </head>
 <body>
@@ -965,40 +1026,36 @@ main{max-width:1240px;padding:34px 36px 60px}
 
     <!-- Administración (supervisor): usuarios y, para administración, laboratorios -->
     <section class="pane" id="pane-admin">
-      <div class="cab-pane"><span class="titulo">Administración</span><div class="chips" id="admin-tabs"></div></div>
-      <div id="admin-usuarios">
-        <div class="grid-2 grid-usuarios">
-          <div class="card">
-            <div class="card-head">Nuevo usuario</div>
-            <div class="card-body" id="nu-form"></div>
-          </div>
-          <div class="card">
-            <div class="card-head">Cuentas</div>
-            <div class="tabla-wrap"><table class="tabla una-linea"><thead><tr><th>USUARIO</th><th>NOMBRE</th><th>PUESTO</th><th>LABORATORIO</th><th>ESTADO</th><th></th></tr></thead><tbody id="usuarios-body"></tbody></table></div>
-          </div>
-        </div>
+      <div class="cab-g">
+        <div class="migas-g">QUALITY <span>/</span> ADMINISTRACIÓN</div>
+        <div class="titulo">Administración</div>
+        <div class="sub-g" id="admin-sub"></div>
       </div>
+      <div><div class="chips" id="admin-tabs"></div></div>
+
+      <div id="admin-usuarios" class="card">
+        <div class="card-head"><span>Usuarios <i class="n" id="usuarios-n"></i></span><button class="btn-mas" type="button" onclick="abrirNuevoUsuario()">Agregar usuario <i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#11161b" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></i></button></div>
+        <div class="filtros-g">
+          <label class="buscar-g"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="usuarios-buscar" placeholder="Buscar por nombre o usuario" oninput="pintarUsuarios()"></label>
+          <div class="filtro-g" id="usuarios-filtro"></div>
+        </div>
+        <div class="tabla-wrap"><table class="tabla tabla-g"><thead><tr><th>PERSONA</th><th>USUARIO</th><th>LABORATORIO</th><th>ESTADO</th><th></th></tr></thead><tbody id="usuarios-body"></tbody></table></div>
+      </div>
+
       <div id="admin-suc" class="oculto">
-        <div class="grid-2 grid-usuarios">
-          <div class="card">
-            <div class="card-head">Nueva sucursal</div>
-            <div class="card-body">
-              <div class="campo"><label for="suc-nombre">Nombre de la sucursal</label><input class="input" id="suc-nombre" maxlength="40" placeholder="Ej. Centro" onkeydown="if(event.key==='Enter') agregarSucursalApp()"></div>
-              <button class="btn" type="button" id="suc-agregar" style="width:100%" onclick="agregarSucursalApp()">Agregar sucursal</button>
-              <div class="sub" style="font-size:11px;margin-top:8px;line-height:1.5">Todas las sucursales reciben las mismas imágenes del día y cada una responde su propio control. Asigna a cada analista su sucursal al crearlo o editarlo.</div>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-head">Sucursales</div>
-            <div class="tabla-wrap"><table class="tabla una-linea"><thead><tr><th>SUCURSAL</th><th>ANALISTAS</th><th>DESDE</th><th></th></tr></thead><tbody id="suc-body"></tbody></table></div>
-          </div>
+        <div class="card">
+          <div class="card-head"><span>Sucursales <i class="n" id="suc-n"></i></span><button class="btn-mas" type="button" onclick="abrirNuevaSucursal()">Agregar sucursal <i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#11161b" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></i></button></div>
+          <div class="filas-g" id="suc-body"></div>
         </div>
+        <div class="nota-g">Todas las sucursales reciben las mismas imágenes del día y cada una responde su propio control. A cada analista se le asigna su sucursal al crearlo o editarlo.</div>
       </div>
+
       <div id="admin-labs" class="oculto">
         <div class="card">
-          <div class="tabla-wrap"><table class="tabla"><thead><tr><th>LABORATORIO</th><th>SUPERVISOR</th><th>USUARIOS ACTIVOS</th><th>ESTADO</th><th></th></tr></thead><tbody id="marcas-body"></tbody></table></div>
+          <div class="card-head"><span>Laboratorios <i class="n" id="labs-n"></i></span></div>
+          <div class="filas-g" id="marcas-body"></div>
         </div>
-        <div class="sub" style="font-size:11.5px;margin-top:12px">Para dar de alta al supervisor de un laboratorio, crea un usuario con el rol Supervisor.</div>
+        <div class="nota-g">Para dar de alta al supervisor de un laboratorio, agrega un usuario con el rol Supervisor.</div>
       </div>
     </section>
 
@@ -1039,6 +1096,21 @@ main{max-width:1240px;padding:34px 36px 60px}
       <button class="btn-sec oculto" type="button" id="perfil-editar" onclick="$('modal-perfil').classList.remove('on');abrirEditar(PERFIL.usuario)">Editar mis datos</button>
       <button class="btn-sec" type="button" onclick="$('modal-perfil').classList.remove('on');abrirCambioPassword()">Cambiar contraseña</button>
     </div>
+  </div>
+</div>
+<div class="modal" id="modal-nuevo">
+  <div class="card ventana-g">
+    <div class="cab-v"><div><div class="tit-v">Agregar usuario</div><div class="sub" style="font-size:13px;margin-top:3px">Se genera una contraseña temporal de 4 dígitos que la persona cambia al entrar.</div></div>
+      <button class="icon-btn" type="button" aria-label="Cerrar" onclick="$('modal-nuevo').classList.remove('on')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9aa5b0" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <div id="nu-form"></div>
+    <div class="pie-v"><button class="btn-sec" type="button" onclick="$('modal-nuevo').classList.remove('on')">Cancelar</button><button class="btn" type="button" id="nu-crear" onclick="crearUsuarioApp()">Crear usuario</button></div>
+  </div>
+</div>
+<div class="modal" id="modal-suc">
+  <div class="card ventana-g">
+    <div class="cab-v"><div class="tit-v">Agregar sucursal</div><button class="icon-btn" type="button" aria-label="Cerrar" onclick="$('modal-suc').classList.remove('on')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9aa5b0" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+    <div class="campo"><label for="suc-nombre">Nombre de la sucursal</label><input class="input" id="suc-nombre" maxlength="40" placeholder="Ej. Centro" onkeydown="if(event.key==='Enter') agregarSucursalApp()"></div>
+    <div class="pie-v"><button class="btn-sec" type="button" onclick="$('modal-suc').classList.remove('on')">Cancelar</button><button class="btn" type="button" id="suc-agregar" onclick="agregarSucursalApp()">Agregar sucursal</button></div>
   </div>
 </div>
 <div class="modal" id="modal-cred">
@@ -1238,7 +1310,7 @@ function paginar(id, pagina, total, fn) {
 function chips(id, opciones, actual, fn) {
   var el = $(id);
   el.innerHTML = opciones.map(function (o) {
-    return '<button type="button" class="chip' + (o[0] === actual ? ' on' : '') + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>';
+    return '<button type="button" class="chip' + (o[0] === actual ? ' on' : '') + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + (o[2] != null ? ' <i class="n">' + o[2] + '</i>' : '') + '</button>';
   }).join('');
   el.querySelectorAll('button').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); fn(this.dataset.v); }; });
 }
@@ -2496,8 +2568,13 @@ function eliminarImagen(id) {
 var ADMIN = { tab: 'usuarios' };
 
 function pintarAdmin() {
-  var tabs = [['usuarios', 'Usuarios'], ['suc', 'Sucursales']];
-  if (PERFIL.admin) tabs.push(['labs', 'Laboratorios']);
+  var tabs = [['usuarios', 'Usuarios', DATOS.usuarios.length], ['suc', 'Sucursales', (DATOS.sucursales || []).length]];
+  if (PERFIL.admin) tabs.push(['labs', 'Laboratorios', DATOS.marcas.length]);
+  $('admin-sub').textContent = {
+    usuarios: 'Las personas que responden el control, con el usuario con el que entran.',
+    suc: 'Los lugares donde se responde el control. Cada sucursal ve solo sus respuestas.',
+    labs: 'Los laboratorios que usan Quality y quién los supervisa.'
+  }[ADMIN.tab];
   if (ADMIN.tab === 'labs' && !PERFIL.admin) ADMIN.tab = 'usuarios';
   chips('admin-tabs', tabs, ADMIN.tab, function (v) { ADMIN.tab = v; pintarAdmin(); });
   $('admin-usuarios').classList.toggle('oculto', ADMIN.tab !== 'usuarios');
@@ -2512,10 +2589,13 @@ function pintarAdmin() {
 
 function pintarSucursales() {
   var lista = DATOS.sucursales || [];
+  $('suc-n').textContent = lista.length;
   $('suc-body').innerHTML = lista.map(function (x) {
-    var quitar = x.principal ? '<span class="sub" style="font-size:11px">Siempre activa</span>'
+    var quitar = x.principal ? '<span class="etq-g">Siempre activa</span>'
       : '<div class="acciones">' + accion('quitar', x.codigo, 'Quitar sucursal', ICONO_BASURA, true).replace('data-u=', 'data-c=') + '</div>';
-    return '<tr><td style="font-weight:600">' + esc(x.nombre) + (x.codigo === (PERFIL.sucursal || '') ? ' <span class="badge b-ok" style="margin-left:6px">Viendo</span>' : '') + '</td><td class="mono">' + x.analistas + '</td><td class="sub">' + (x.creada ? fechaCorta(x.creada) : '—') + '</td><td>' + quitar + '</td></tr>';
+    return '<div class="fila-g"><span class="ico-g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"></path><path d="M10 21v-6h4v6"></path></svg></span>' +
+      '<div class="txt-g"><b>' + esc(x.nombre) + '</b><span>' + x.analistas + (x.analistas === 1 ? ' analista' : ' analistas') + (x.creada ? ', desde el ' + fechaCorta(x.creada) : '') + '</span></div>' +
+      (x.codigo === (PERFIL.sucursal || '') ? '<span class="pill ok">Viendo</span>' : '') + quitar + '</div>';
   }).join('');
   $('suc-body').querySelectorAll('button[data-c]').forEach(function (b) { b.onclick = function () { quitarSucursalApp(this.dataset.c); }; });
 }
@@ -2528,9 +2608,16 @@ function agregarSucursalApp() {
     $('suc-agregar').disabled = false;
     if (!r.success) { toast(r.error, 'err'); return; }
     $('suc-nombre').value = '';
+    $('modal-suc').classList.remove('on');
     usarDatos(r.datos); pintarTodo(); pintarFormNuevo();
     toast('Sucursal ' + nombre + ' agregada', 'ok');
   }, function () { $('suc-agregar').disabled = false; });
+}
+
+function abrirNuevaSucursal() {
+  $('suc-nombre').value = '';
+  $('modal-suc').classList.add('on');
+  setTimeout(function () { $('suc-nombre').focus(); }, 50);
 }
 
 function quitarSucursalApp(codigo) {
@@ -2605,9 +2692,7 @@ function previewUsuario(prefijo) {
 function pintarFormNuevo() {
   var rol = PERFIL.admin ? NU.rol : 'analista';
   $('nu-form').innerHTML = (PERFIL.admin ? '<div class="campo"><label>Rol</label><div><div class="chips" id="nu-rol"></div></div></div>' : '') +
-    camposUsuario('nu', rol) +
-    '<button class="btn" type="button" style="width:100%" onclick="crearUsuarioApp()">Crear usuario</button>' +
-    '<div class="sub" style="font-size:11px;margin-top:8px;line-height:1.5">Se genera una contraseña temporal de 4 dígitos. La persona la cambia al entrar por primera vez.</div>';
+    camposUsuario('nu', rol);
   if (PERFIL.admin) chips('nu-rol', [['analista', 'Analista'], ['supervisor', 'Supervisor']], NU.rol, function (v) { NU.rol = v; pintarFormNuevo(); });
   NU.marca = selectorMarca('nu', PERFIL.marca);
   NU.sucursal = selectorSucursal('nu', PERFIL.sucursal);
@@ -2620,17 +2705,35 @@ function accion(tipo, usuario, titulo, icono, peligro) {
   return '<button class="accion' + (peligro ? ' peligro' : '') + '" type="button" data-a="' + tipo + '" data-u="' + esc(usuario) + '" title="' + titulo + '" aria-label="' + titulo + ' de ' + esc(usuario) + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + icono + '</svg></button>';
 }
 
+function abrirNuevoUsuario() {
+  pintarFormNuevo();
+  $('modal-nuevo').classList.add('on');
+  setTimeout(function () { $('nu-nombre').focus(); }, 50);
+}
+
+var FILTRO_ROL = { 'Todos los puestos': '', 'Analistas': 'analista', 'Supervisores': 'supervisor' };
 function pintarUsuarios() {
-  if (!$('nu-form').innerHTML) pintarFormNuevo();
-  $('usuarios-body').innerHTML = DATOS.usuarios.map(function (u) {
+  if (!ADMIN.filtro) {
+    ADMIN.filtro = new Selector($('usuarios-filtro'), { placeholder: 'Puestos', items: function () { return Object.keys(FILTRO_ROL); }, onChange: function () { pintarUsuarios(); } });
+    ADMIN.filtro.set('Todos los puestos');
+  }
+  var q = sinAcentos($('usuarios-buscar').value.trim()), rol = FILTRO_ROL[ADMIN.filtro.get()] || '';
+  var lista = DATOS.usuarios.filter(function (u) {
+    return (!rol || u.rol === rol) && (!q || sinAcentos(u.nombre + ' ' + u.usuario).indexOf(q) !== -1);
+  });
+  $('usuarios-n').textContent = DATOS.usuarios.length;
+  $('usuarios-body').innerHTML = lista.length ? lista.map(function (u) {
     var propio = u.usuario === PERFIL.usuario;
     var gestionable = !propio && (PERFIL.admin || u.rol === 'analista');
     var estado = u.temporal ? '<span class="badge b-warn">Clave temporal</span>' : '<span class="badge b-ok">Activo</span>';
     var acciones = gestionable
       ? '<div class="acciones">' + accion('editar', u.usuario, 'Editar datos', ICONO_EDITAR) + accion('reset', u.usuario, 'Restablecer contraseña', ICONO_LLAVE_SM) + accion('eliminar', u.usuario, 'Eliminar cuenta', ICONO_BASURA, true) + '</div>'
-      : (propio ? '<span class="sub" style="font-size:11px">Tu cuenta</span>' : '');
-    return '<tr><td class="mono" style="font-weight:500">' + esc(u.usuario) + '</td><td>' + esc(u.nombre) + '</td><td class="sub">' + esc(u.puesto || (u.rol === 'supervisor' ? 'Supervisor' : 'Analista')) + '</td><td class="sub nw">' + esc(u.laboratorio) + (u.marca === PERFIL.marca && hayVariasSucursales() && u.rol === 'analista' ? ', ' + esc(u.sucursalNombre) : '') + '</td><td class="nw">' + estado + '</td><td>' + acciones + '</td></tr>';
-  }).join('');
+      : '';
+    var puesto = u.puesto || (u.rol === 'supervisor' ? 'Supervisor' : 'Analista');
+    var lab = esc(u.laboratorio) + (u.marca === PERFIL.marca && hayVariasSucursales() && u.rol === 'analista' ? ', ' + esc(u.sucursalNombre) : '');
+    return '<tr><td><div class="persona-g"><span class="avatar">' + esc(iniciales2(u)) + '</span><div><b>' + esc(u.nombre) + (propio ? ' <i class="tu-g">Tú</i>' : '') + '</b><span>' + esc(puesto) + '<em class="mono solo-cel">, ' + esc(u.usuario) + '</em></span></div></div></td>' +
+      '<td class="mono sub">' + esc(u.usuario) + '</td><td><span class="etq-g">' + lab + '</span></td><td class="nw">' + estado + '</td><td>' + acciones + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="vacio">Nadie coincide con la búsqueda.</td></tr>';
   $('usuarios-body').querySelectorAll('button[data-a]').forEach(function (b) {
     b.onclick = function () {
       var u = this.dataset.u;
@@ -2653,7 +2756,7 @@ function crearUsuarioApp() {
   datos.sucursal = codigoSucursal(NU.sucursal);
   api('crearUsuario', [datos], function (r) {
     if (!r.success) { toast(r.error, 'err'); return; }
-    pintarFormNuevo();
+    $('modal-nuevo').classList.remove('on');
     mostrarCredenciales(r);
     refrescar();
   });
@@ -2717,11 +2820,13 @@ function guardarEdicion() {
 /* ============================== laboratorios ============================== */
 
 function pintarMarcas() {
+  $('labs-n').textContent = DATOS.marcas.length;
   $('marcas-body').innerHTML = DATOS.marcas.map(function (m) {
-    var accion = m.esOrigen ? '<span class="sub" style="font-size:11px">Origen</span>'
+    var accion = m.esOrigen ? '<span class="etq-g">Origen</span>'
       : '<button class="btn-sec' + (m.activa ? ' peligro' : '') + '" type="button" data-c="' + esc(m.codigo) + '" data-v="' + (!m.activa) + '">' + (m.activa ? 'Desactivar' : 'Activar') + '</button>';
-    return '<tr><td style="font-weight:700">' + esc(m.etiqueta) + '</td><td class="mono sub">' + (m.supervisores.length ? esc(m.supervisores.join(', ')) : 'Sin supervisor') + '</td><td>' + m.usuarios + '</td>' +
-      '<td>' + (m.activa ? '<span class="badge b-ok">Activo</span>' : '<span class="badge b-none">Inactivo</span>') + '</td><td>' + accion + '</td></tr>';
+    return '<div class="fila-g"><span class="ico-g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"></path><path d="M7 15h10"></path></svg></span>' +
+      '<div class="txt-g"><b>' + esc(m.etiqueta) + '</b><span>' + (m.supervisores.length ? 'Supervisa ' + esc(m.supervisores.join(', ')) : 'Sin supervisor') + ', ' + m.usuarios + (m.usuarios === 1 ? ' usuario activo' : ' usuarios activos') + '</span></div>' +
+      (m.activa ? '<span class="pill ok">Activo</span>' : '<span class="pill sin">Inactivo</span>') + accion + '</div>';
   }).join('');
   $('marcas-body').querySelectorAll('button[data-c]').forEach(function (b) {
     b.onclick = function () {
