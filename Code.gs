@@ -598,9 +598,12 @@ function getControlHoy(token) {
   return r;
 }
 
+// Una respuesta puede tener varios hallazgos separados por "+". Se comparan sin
+// importar el orden ni las mayúsculas, y un hallazgo repetido cuenta una vez.
 function normalizarRespuesta_(s) {
+  var vistos = {};
   return String(s || '').split('+').map(function (x) { return x.trim().toLowerCase(); })
-    .filter(function (x) { return x; }).sort().join('+');
+    .filter(function (x) { if (!x || vistos[x]) return false; vistos[x] = true; return true; }).sort().join('+');
 }
 
 function enviarRespuesta(token, respuesta1, respuesta2) {
@@ -950,7 +953,7 @@ function filasExportacion_(p, mes) {
     muestras += 2; correctas += c / 50;
     return {
       dia: dia, hora: String(final.hora).substring(0, 5), a: final.respuesta1, b: final.respuesta2, intento: Number(final.intento),
-      analista: final.usuario, resultado: final.estado === 'Aprobado' ? 'Aprobado' : 'Rechazado',
+      analista: final.usuario, resultado: final.estado === 'Aprobado' ? 'Concordante' : 'Discrepante',
       acumulada: Math.round(correctas * 100 / muestras)
     };
   });
@@ -1000,8 +1003,8 @@ function exportarExcel(token, mes) {
       hoja.getRange(inicio + 1, 1, n, 1).setBackground('#e5e7eb');
       var res = hoja.getRange(inicio + 1, 7, n, 1);
       reglas.push(
-        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Aprobado').setBackground('#d1fae5').setFontColor('#065f46').setRanges([res]).build(),
-        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Rechazado').setBackground('#fee2e2').setFontColor('#991b1b').setRanges([res]).build(),
+        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Concordante').setBackground('#d1fae5').setFontColor('#065f46').setRanges([res]).build(),
+        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Discrepante').setBackground('#fee2e2').setFontColor('#991b1b').setRanges([res]).build(),
         SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Sin respuesta').setBackground('#f3f4f6').setFontColor('#6b7280').setRanges([res]).build());
     }
     hoja.getRange(inicio, 1, Math.max(n, 1) + 1, 7).setBorder(true, true, true, true, true, true, '#9ca3af', SpreadsheetApp.BorderStyle.SOLID);
