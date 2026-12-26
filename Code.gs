@@ -1488,15 +1488,35 @@ function diagnosticoUsuarios() {
 // Ejecutar desde el editor para que sus respuestas pasen a la cuenta actual.
 var CUENTAS_ANTERIORES = { 'EMAR': 'EMAR1', 'MPWN': 'MPWN1' };
 
+// Las respuestas pasadas se guardaron con las iniciales (MPWN, EMAR, JDGC...).
+// Después de dar de alta a los usuarios, ejecutar esta función: cada respuesta
+// con iniciales queda a nombre del usuario de la misma marca con esas iniciales
+// (por ejemplo MPWN → MPWN1). Si dos usuarios comparten iniciales, se usa
+// CUENTAS_ANTERIORES. Se puede repetir.
 function unificarUsuariosAnteriores() {
-  var cambios = 0;
+  var cambios = 0, sinUsuario = {};
   conBloqueo_(function () {
+    var porIniciales = {};
+    leer_('Usuarios').forEach(function (u) {
+      var ini = String(u.iniciales || '').trim().toUpperCase();
+      if (!ini) return;
+      var k = u.marca + '|' + ini;
+      porIniciales[k] = porIniciales[k] === undefined ? u.usuario : null;  // null = ambiguo
+    });
+    var existentes = {};
+    leer_('Usuarios').forEach(function (u) { existentes[u.usuario] = true; });
     leer_('Registros').forEach(function (r) {
-      var nuevo = CUENTAS_ANTERIORES[String(r.usuario).trim().toUpperCase()];
-      if (nuevo && r.usuario !== nuevo) { actualizar_('Registros', r._fila, { usuario: nuevo }); cambios++; }
+      var actual = String(r.usuario || '').trim();
+      if (!actual || existentes[actual]) return;
+      var ini = actual.toUpperCase();
+      var nuevo = porIniciales[r.marca + '|' + ini] || CUENTAS_ANTERIORES[ini];
+      if (nuevo && nuevo !== actual) { actualizar_('Registros', r._fila, { usuario: nuevo }); cambios++; }
+      else sinUsuario[actual] = true;
     });
   });
-  var mensaje = 'Respuestas actualizadas: ' + cambios;
+  var faltan = Object.keys(sinUsuario);
+  var mensaje = 'Respuestas actualizadas: ' + cambios +
+    (faltan.length ? '. Sin usuario dado de alta todavía: ' + faltan.join(', ') : '');
   Logger.log(mensaje);
   return mensaje;
 }
