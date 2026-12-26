@@ -1355,6 +1355,22 @@ function restablecerPassword(token, usuario) {
   return { success: true, usuario: u.usuario, password: temporal };
 }
 
+// Ejecutar desde el editor si se olvidó la contraseña del supervisor principal
+// (por ejemplo LST-SUP). Pone una contraseña temporal y la muestra en el registro;
+// al entrar, la aplicación pide cambiarla.
+function restablecerSupervisor() {
+  var origen = MARCAS_INICIALES.filter(function (m) { return m[3] === 'SI'; })[0][0];
+  var admin = origen + '-SUP';
+  var u = leer_('Usuarios').filter(function (x) { return x.usuario === admin; })[0];
+  if (!u) return configurarInicial();
+  var temporal = generarPassword_();
+  var salt = nuevoId_();
+  actualizar_('Usuarios', u._fila, { hash: hash_(temporal, salt), salt: salt, temporal: 'SI', activo: 'SI' });
+  var mensaje = 'Usuario: ' + admin + ' · Contraseña temporal: ' + temporal;
+  Logger.log(mensaje);
+  return mensaje;
+}
+
 function cambiarEstadoUsuario(token, usuario, activo) {
   var p = sesion_(token, 'supervisor');
   var u = leer_('Usuarios').filter(function (x) { return x.usuario === usuario; })[0];
