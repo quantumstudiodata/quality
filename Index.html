@@ -870,6 +870,23 @@ main{max-width:1240px;padding:34px 36px 60px}
   .fila-g{flex-wrap:wrap}
   .ventana-g{padding:20px!important}
 }
+
+/* ---------- banco con la estructura del panel ---------- */
+.tabla-banco .miniatura{width:40px;height:40px;border-radius:12px;flex-shrink:0;cursor:pointer}
+.rot-g{display:flex;align-items:center;gap:10px}
+.rot-g span{width:90px;height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+.rot-g i{display:block;height:100%;background:#dbe2e8;border-radius:9px}
+.rot-g em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--sub);white-space:nowrap}
+#modal-banco .upload{margin-bottom:16px}
+.persona-g div>span.solo-cel{display:none}
+@media(max-width:700px){.persona-g div>span.solo-cel{display:block}}
+@media(max-width:700px){
+  .tabla-banco td:nth-child(4){display:none}
+  .tabla-banco td:nth-child(5){grid-column:auto!important}
+  .banco-faltan .tabla-banco td:nth-child(2){display:none}
+  .banco-faltan .tabla-banco td:nth-child(3){display:block!important}
+  #pane-banco .btn-mas{font-size:0;gap:0;padding:0 5px}
+}
 </style>
 </head>
 <body>
@@ -998,30 +1015,21 @@ main{max-width:1240px;padding:34px 36px 60px}
 
     <!-- Banco (supervisor) -->
     <section class="pane" id="pane-banco">
-      <div class="titulo">Banco de imágenes</div>
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">Agregar imagen o video</div>
-          <div class="card-body">
-            <label class="upload" id="upload" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="onDrop(event)">
-              <input type="file" accept="image/*,video/*" id="input-img" onchange="if(this.files[0]) leerArchivo(this.files[0])">
-              <span id="upload-txt"></span>
-            </label>
-            <div class="campo"><label>Tipo de muestra</label><div><div class="chips" id="banco-tipo"></div></div></div>
-            <div id="banco-parasito">
-              <div class="campo"><label>Hallazgo</label><div style="display:flex;flex-direction:column;gap:8px" id="banco-hall"></div>
-                <button type="button" class="agregar" style="margin-top:4px" onclick="nuevoHallazgo($('banco-hall'), BANCO.halls, false, false, actualizarBtnSubir).sel.abrir()"></button></div>
-              <div class="campo"><label for="banco-fuente">Fuente bibliográfica</label><input class="input" id="banco-fuente" placeholder="Ej. Manual Bailey &amp; Scott, 13a ed."></div>
-            </div>
-            <button class="btn" id="btn-subir" type="button" onclick="subirArchivo()" style="width:100%" disabled>Agregar al banco</button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><span id="banco-lista-titulo">Imágenes</span><div class="chips" id="banco-lista-tipo"></div></div>
-          <div class="card-body" style="padding-top:6px" id="banco-lista"></div>
-          <div class="paginacion" id="banco-pag"></div>
-        </div>
+      <div class="cab-g">
+        <div class="migas-g">QUALITY <span>/</span> BANCO</div>
+        <div class="titulo">Banco de imágenes</div>
+        <div class="sub-g" id="banco-sub"></div>
       </div>
+      <div><div class="chips" id="banco-lista-tipo"></div></div>
+      <div class="card">
+        <div class="card-head" style="justify-content:space-between"><span><span id="banco-lista-titulo"></span> <i class="n" id="banco-n"></i></span><button class="btn-mas" type="button" onclick="abrirAgregarImagen()">Agregar imagen <i><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#11161b" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></i></button></div>
+        <div class="filtros-g">
+          <label class="buscar-g"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="banco-buscar" placeholder="Buscar por hallazgo o fuente" oninput="BANCO.pagina=1;pintarBanco()"></label>
+          <div class="filtro-g" id="banco-grupo"></div>
+        </div>
+        <div class="tabla-wrap"><table class="tabla tabla-g tabla-banco"><thead id="banco-thead"></thead><tbody id="banco-lista"></tbody></table></div>
+      </div>
+      <div class="paginacion" id="banco-pag"></div>
     </section>
 
     <!-- Administración (supervisor): usuarios y, para administración, laboratorios -->
@@ -1111,6 +1119,23 @@ main{max-width:1240px;padding:34px 36px 60px}
     <div class="cab-v"><div class="tit-v">Agregar sucursal</div><button class="icon-btn" type="button" aria-label="Cerrar" onclick="$('modal-suc').classList.remove('on')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9aa5b0" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
     <div class="campo"><label for="suc-nombre">Nombre de la sucursal</label><input class="input" id="suc-nombre" maxlength="40" placeholder="Ej. Centro" onkeydown="if(event.key==='Enter') agregarSucursalApp()"></div>
     <div class="pie-v"><button class="btn-sec" type="button" onclick="$('modal-suc').classList.remove('on')">Cancelar</button><button class="btn" type="button" id="suc-agregar" onclick="agregarSucursalApp()">Agregar sucursal</button></div>
+  </div>
+</div>
+<div class="modal" id="modal-banco">
+  <div class="card ventana-g" style="max-width:520px!important">
+    <div class="cab-v"><div><div class="tit-v">Agregar imagen o video</div><div class="sub" style="font-size:13px;margin-top:3px">Se queda 6 meses en rotación.</div></div>
+      <button class="icon-btn" type="button" aria-label="Cerrar" onclick="$('modal-banco').classList.remove('on')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9aa5b0" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+            <label class="upload" id="upload" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="onDrop(event)">
+              <input type="file" accept="image/*,video/*" id="input-img" onchange="if(this.files[0]) leerArchivo(this.files[0])">
+              <span id="upload-txt"></span>
+            </label>
+            <div class="campo"><label>Tipo de muestra</label><div><div class="chips" id="banco-tipo"></div></div></div>
+            <div id="banco-parasito">
+              <div class="campo"><label>Hallazgo</label><div style="display:flex;flex-direction:column;gap:8px" id="banco-hall"></div>
+                <button type="button" class="agregar" style="margin-top:4px" onclick="nuevoHallazgo($('banco-hall'), BANCO.halls, false, false, actualizarBtnSubir).sel.abrir()"></button></div>
+              <div class="campo"><label for="banco-fuente">Fuente bibliográfica</label><input class="input" id="banco-fuente" placeholder="Ej. Manual Bailey &amp; Scott, 13a ed."></div>
+            </div>
+    <div class="pie-v"><button class="btn-sec" type="button" onclick="$('modal-banco').classList.remove('on')">Cancelar</button><button class="btn" id="btn-subir" type="button" onclick="subirArchivo()" disabled>Agregar al banco</button></div>
   </div>
 </div>
 <div class="modal" id="modal-cred">
@@ -2412,7 +2437,7 @@ function abrirPerfil() {
 
 /* ================================ banco ================================ */
 
-var BANCO = { tipo: 'Positiva', listaTipo: 'Positiva', pagina: 1, archivo: null, halls: null };
+var BANCO = { tipo: 'Positiva', listaTipo: 'Positiva', pagina: 1, archivo: null, halls: null, grupo: null };
 var TEXTO_UPLOAD = '<b style="color:var(--text)">Toca o arrastra el archivo</b><br>Imagen JPG o PNG, o video. Si el video pesa más de ' + MAX_MB_VIDEO + ' MB se reduce solo.';
 
 function pintarBanco() {
@@ -2426,22 +2451,74 @@ function pintarBanco() {
   $('banco-parasito').classList.toggle('oculto', BANCO.tipo === 'Negativa');
   actualizarBtnSubir();
 
-  var res = DATOS.banco;
-  $('banco-lista-titulo').textContent = PERFIL.esOrigen ? 'Banco general (tus archivos)' : 'Archivos propios';
-  chips('banco-lista-tipo', [['Positiva', 'Positivas ' + res.Positiva.items.length], ['Negativa', 'Negativas ' + res.Negativa.items.length]], BANCO.listaTipo, function (v) { BANCO.listaTipo = v; BANCO.pagina = 1; pintarBanco(); });
-  var items = res[BANCO.listaTipo].items, porPagina = 8, total = Math.max(1, Math.ceil(items.length / porPagina));
+  var res = DATOS.banco, pos = res.Positiva.items, neg = res.Negativa.items;
+  var faltan = especiesSinImagen();
+  var resumen = res.Positiva.resumen || {};
+  $('banco-sub').textContent = 'Las imágenes con las que se arma el control de cada día. Cada una se queda 6 meses en rotación.' +
+    (!PERFIL.esOrigen && resumen.general ? ' Además se usan ' + resumen.general + ' del banco general.' : '');
+  var nombreFaltan = PERFIL.esOrigen ? 'Sin imagen' : 'Sin imagen propia';
+  chips('banco-lista-tipo', [['Positiva', 'Positivas', pos.length], ['Negativa', 'Negativas', neg.length], ['Faltan', nombreFaltan, faltan.length]], BANCO.listaTipo, function (v) { BANCO.listaTipo = v; BANCO.pagina = 1; pintarBanco(); });
+  $('banco-lista-titulo').textContent = { Positiva: 'Positivas', Negativa: 'Negativas', Faltan: 'Especies sin imagen' }[BANCO.listaTipo];
+  if (!BANCO.grupo) {
+    BANCO.grupo = new Selector($('banco-grupo'), { placeholder: 'Grupos', items: function () { return ['Todos los grupos', 'Protozoarios', 'Helmintos']; }, onChange: function () { BANCO.pagina = 1; pintarBanco(); } });
+    BANCO.grupo.set('Todos los grupos');
+  }
+  $('banco-grupo').classList.toggle('oculto', BANCO.listaTipo === 'Negativa');
+  var g = { 'Protozoarios': 'Protozoario', 'Helmintos': 'Helminto' }[BANCO.grupo.get()] || '';
+  var q = sinAcentos($('banco-buscar').value.trim());
+  $('banco-buscar').placeholder = BANCO.listaTipo === 'Faltan' ? 'Buscar especie' : BANCO.listaTipo === 'Negativa' ? 'Buscar por fuente' : 'Buscar por hallazgo o fuente';
+  var esFaltan = BANCO.listaTipo === 'Faltan';
+  var items = esFaltan ? faltan : (BANCO.listaTipo === 'Positiva' ? pos : neg);
+  items = items.filter(function (b) {
+    var nombre = esFaltan ? b : b.parasito;
+    return (!g || BANCO.listaTipo === 'Negativa' || grupo(nombre) === g) && (!q || sinAcentos(esFaltan ? b : (b.parasito + ' ' + (b.fuente || ''))).indexOf(q) !== -1);
+  });
+  $('banco-n').textContent = items.length;
+  var porPagina = 8, total = Math.max(1, Math.ceil(items.length / porPagina));
   BANCO.pagina = Math.min(BANCO.pagina, total);
-  $('banco-lista').innerHTML = items.length ? items.slice((BANCO.pagina - 1) * porPagina, BANCO.pagina * porPagina).map(function (b) {
-    return '<div class="banco-item"><span class="miniatura" data-grande="' + esc(b.urlGrande || b.url) + '" data-video="' + (b.medio === 'video' ? esc(b.fileId) : '') + '"><img src="' + esc(b.url) + '" alt="Ver" loading="lazy">' + (b.medio === 'video' ? PLAY : '') + '</span>' +
-      '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:12.5px">' + esc(b.parasito) + '</div>' +
-      '<div class="meta"><span>' + esc(b.fuente || 'Sin fuente') + '</span><span>' + fechaCorta(b.fechaSubida) + '</span><span>' + b.diasEnRotacion + ' días más en rotación</span></div></div>' +
-      '<button class="btn-sec peligro" type="button" data-id="' + esc(b.id) + '">Quitar</button></div>';
-  }).join('') : '<div class="vacio">Sin archivos.</div>';
-  $('banco-lista').querySelectorAll('.miniatura').forEach(function (i) {
-    i.onclick = function () { abrirLightbox(this.dataset.video ? { medio: 'video', fileId: this.dataset.video } : { medio: 'imagen', url: this.dataset.grande }); };
+  var pagina = items.slice((BANCO.pagina - 1) * porPagina, BANCO.pagina * porPagina);
+  $('banco-thead').innerHTML = esFaltan ? '<tr><th>ESPECIE</th><th>GRUPO</th><th></th></tr>'
+    : '<tr><th>' + (BANCO.listaTipo === 'Positiva' ? 'IMAGEN' : 'IMAGEN') + '</th><th>GRUPO</th><th>SUBIDA</th><th>SIGUE EN ROTACIÓN</th><th></th></tr>';
+  $('pane-banco').classList.toggle('banco-faltan', esFaltan);
+  var vacio = q || g ? 'Nada coincide con la búsqueda.' : esFaltan ? 'Todas las especies tienen al menos una imagen.' : 'Todavía no hay archivos.';
+  $('banco-lista').innerHTML = !pagina.length ? '<tr><td colspan="5" class="vacio">' + vacio + '</td></tr>' : esFaltan
+    ? pagina.map(function (n) {
+        return '<tr><td><div class="persona-g"><span class="ico-g" style="font-size:13px;font-weight:600">?</span><div><b>' + esc(n) + '</b><span class="solo-cel">' + grupo(n) + '</span></div></div></td>' +
+          '<td><span class="etq-g">' + grupo(n) + '</span></td><td><div class="acciones"><button class="btn-sec" type="button" data-n="' + esc(n) + '">Agregar</button></div></td></tr>';
+      }).join('')
+    : pagina.map(function (b) {
+        var nombre = b.parasito || NEGATIVO;
+        var dias = Math.max(0, b.diasEnRotacion), barra = Math.max(4, Math.min(100, dias / 183 * 100));
+        return '<tr><td><div class="persona-g"><span class="miniatura" data-grande="' + esc(b.urlGrande || b.url) + '" data-video="' + (b.medio === 'video' ? esc(b.fileId) : '') + '"><img src="' + esc(b.url) + '" alt="Ver" loading="lazy">' + (b.medio === 'video' ? PLAY : '') + '</span>' +
+          '<div><b>' + esc(nombre) + '</b><span>' + esc(b.fuente || 'Sin fuente') + '<em class="mono solo-cel">, ' + fechaCorta(b.fechaSubida) + '</em></span></div></div></td>' +
+          '<td><span class="etq-g">' + (b.parasito ? grupo(b.parasito) : 'Negativa') + '</span></td>' +
+          '<td class="mono sub nw">' + fechaCorta(b.fechaSubida) + ' ' + String(b.fechaSubida).slice(0, 4) + '</td>' +
+          '<td><div class="rot-g"><span><i style="width:' + barra + '%"></i></span><em>' + dias + (dias === 1 ? ' día' : ' días') + '</em></div></td>' +
+          '<td><div class="acciones"><button class="accion" type="button" data-ver title="Ver" aria-label="Ver"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>' +
+          accion('quitar', b.id, 'Quitar del banco', ICONO_BASURA, true).replace('data-u=', 'data-id=') + '</div></td></tr>';
+      }).join('');
+  $('banco-lista').querySelectorAll('tr').forEach(function (tr) {
+    var m = tr.querySelector('.miniatura'); if (!m) return;
+    var ver = function () { abrirLightbox(m.dataset.video ? { medio: 'video', fileId: m.dataset.video } : { medio: 'imagen', url: m.dataset.grande }); };
+    m.onclick = ver; tr.querySelector('[data-ver]').onclick = ver;
   });
   $('banco-lista').querySelectorAll('button[data-id]').forEach(function (b) { b.onclick = function () { eliminarImagen(this.dataset.id); }; });
+  $('banco-lista').querySelectorAll('button[data-n]').forEach(function (b) { b.onclick = function () { abrirAgregarImagen(this.dataset.n); }; });
   paginar('banco-pag', BANCO.pagina, total, function (p) { BANCO.pagina = p; pintarBanco(); });
+}
+
+// Especies del catálogo que no tienen ninguna imagen positiva propia.
+function especiesSinImagen() {
+  var con = {};
+  DATOS.banco.Positiva.items.forEach(function (b) { String(b.parasito).split(' + ').forEach(function (n) { con[n] = true; }); });
+  return CATALOGO.slice(1).filter(function (n) { return !con[n]; });
+}
+
+// La ventana para agregar; desde "Sin imagen" llega con la especie ya elegida.
+function abrirAgregarImagen(especie) {
+  if (especie) { BANCO.tipo = 'Positiva'; limpiarHallazgos(BANCO.halls); BANCO.halls[0].sel.set(especie); }
+  pintarBanco();
+  $('modal-banco').classList.add('on');
 }
 
 function actualizarBtnSubir() {
@@ -2541,6 +2618,7 @@ function subirArchivo() {
     $('btn-subir').textContent = 'Agregar al banco';
     if (!r.success) { toast(r.error, 'err'); actualizarBtnSubir(); return; }
     toast(/^video/.test(f.mime) ? 'Video agregado' : 'Imagen agregada', 'ok');
+    $('modal-banco').classList.remove('on');
     BANCO.archivo = null; $('input-img').value = ''; $('banco-fuente').value = '';
     limpiarHallazgos(BANCO.halls);
     $('upload-txt').innerHTML = TEXTO_UPLOAD;
@@ -2555,8 +2633,7 @@ function eliminarImagen(id) {
     titulo: 'Quitar del banco', boton: 'Quitar', peligro: true,
     texto: 'El archivo se borrará del banco y ya no aparecerá en el control.',
     accion: function () {
-      var lista = DATOS.banco[BANCO.listaTipo];
-      lista.items = lista.items.filter(function (b) { return b.id !== id; });
+      ['Positiva', 'Negativa'].forEach(function (t) { DATOS.banco[t].items = DATOS.banco[t].items.filter(function (b) { return b.id !== id; }); });
       pintarBanco();
       api('eliminarImagenBanco', [id], function (r) { if (!r.success) toast(r.error, 'err'); refrescar(); }, refrescar);
     }
