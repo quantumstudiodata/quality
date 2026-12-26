@@ -16,7 +16,7 @@ Aplicación web (Google Apps Script + Google Sheets) para el control de calidad 
   - **Banco propio:** las imágenes que sube cada laboratorio. Solo las usa ese laboratorio.
 - **Rotación sin consumir imágenes.** Cada día se elige la imagen que el laboratorio no ha visto o la que vio hace más tiempo. Para no repetir en 90 días se recomiendan al menos 90 positivas y 90 negativas; el sistema avisa si hay menos.
 - **Ciclo de vida.** A los **6 meses** de subida, la imagen sale de la rotación y se archiva. A los **9 meses** se borra definitivamente.
-- **Un control por laboratorio y día**, con hasta 3 intentos compartidos. Queda registrado quién respondió y en qué intento.
+- **Un control por laboratorio y día**, con hasta 4 intentos compartidos; si no se acierta, se muestra la respuesta correcta y el día queda no concordante. Queda registrado quién respondió y en qué intento.
 - **Indicadores de los últimos 30 días:** porcentaje aprobado al primer intento, aprobados con reintento, no aprobados y días sin respuesta.
 - **Seguridad:** el servidor valida el rol en cada acción y nunca envía al analista la respuesta correcta ni cuál imagen es la positiva.
 - **Fechas por zona horaria del laboratorio**, protección contra accesos simultáneos y memoria temporal en el servidor para cargar más rápido.
@@ -59,7 +59,7 @@ Al iniciar sesión, la aplicación descarga en **una sola llamada** todo lo que 
 
 - **Supervisor de Lister:** sube imágenes al banco general, da de alta laboratorios y a sus supervisores (sección **Usuarios**, rol Supervisor).
 - **Supervisor de cada laboratorio:** da de alta a sus analistas, puede subir imágenes propias y revisa el control de hoy, el historial y los indicadores.
-- **Analista:** entra, responde las dos imágenes del día (hasta 3 intentos) y consulta su historial.
+- **Analista:** entra, responde las dos imágenes del día (hasta 4 intentos) y consulta su historial.
 - **¿Olvidaste tu contraseña?** El supervisor la restablece desde **Usuarios** y se genera una nueva temporal.
 
 ## Notas

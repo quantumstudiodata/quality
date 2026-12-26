@@ -30,7 +30,7 @@ var CONFIG = {
   MESES_ROTACION: 6,
   MESES_ELIMINACION: 9,
   DIAS_SIN_REPETIR: 90,
-  MAX_INTENTOS: 3,
+  MAX_INTENTOS: 4,
   HORAS_SESION: 6,            // máximo que permite CacheService
   ZONA_DEFAULT: 'America/Mexico_City',
   ITERACIONES_HASH: 200,
@@ -571,7 +571,8 @@ function estadoDeRegistros_(registros) {
   };
 }
 
-// El analista nunca recibe el parásito correcto, el tipo de imagen ni la fuente.
+// El analista recibe el parásito correcto solo cuando ya usó todos sus intentos
+// sin acertar; mientras pueda responder, nunca ve el tipo de imagen ni la fuente.
 function controlHoy_(p) {
   var asignacion = asignacionHoy_(p, true);
   var regs = registrosHoy_(p);
@@ -581,12 +582,12 @@ function controlHoy_(p) {
     return { intento: r.intento, hora: r.hora, usuario: r.usuario, respuesta1: r.respuesta1, respuesta2: r.respuesta2, estado: r.estado };
   });
   if (!asignacion) return out;
-  var esSup = p.rol === 'supervisor';
+  var esSup = p.rol === 'supervisor', revelar = esSup || out.estado.agotado;
   out.hay = true;
   out.imagenes = ['A', 'B'].map(function (orden) {
     var a = asignacion[orden];
     var img = medio_(a, 2400);
-    if (esSup) { img.parasito = a.parasito; img.tipo = a.tipo; img.fuente = a.fuente; }
+    if (revelar) { img.parasito = a.parasito; img.tipo = a.tipo; img.fuente = a.fuente; }
     return img;
   });
   return out;
@@ -629,10 +630,13 @@ function enviarRespuesta(token, respuesta1, respuesta2) {
       sucursal: ambito_(p)
     };
     agregar_('Registros', registro);
-    return {
+    var r = {
       success: true, estado: registro.estado, intento: intento,
       intentosRestantes: CONFIG.MAX_INTENTOS - intento, hora: registro.hora, usuario: p.usuario
     };
+    // Con el último intento fallido el control queda no concordante y se muestra la respuesta correcta.
+    if (!correcto && r.intentosRestantes <= 0) r.correctas = [asignacion.A.parasito, asignacion.B.parasito];
+    return r;
   });
 }
 
@@ -700,9 +704,16 @@ function historial_(p) {
     if (dia.B) f.m2 = medio_(dia.B, 2400);
     return f;
   };
+  // Días terminados sin acierto: ya pasaron o se usaron todos los intentos.
+  var porDia = {};
+  registros.forEach(function (r) { (porDia[r.fecha] = porDia[r.fecha] || []).push(r); });
+  var noConcordante = function (fecha) {
+    var d = porDia[fecha] || [];
+    return !d.some(function (r) { return r.estado === 'Aprobado'; }) && (fecha < hoy || d.length >= CONFIG.MAX_INTENTOS);
+  };
   var filas = registros.map(function (r) {
     var f = medios({ fecha: r.fecha, usuario: r.usuario, hora: r.hora, respuesta1: r.respuesta1, respuesta2: r.respuesta2, intento: r.intento, estado: r.estado });
-    if (esSup) {
+    if (esSup || noConcordante(r.fecha)) {
       var dia = porFecha[r.fecha] || {};
       f.correcta1 = dia.A ? dia.A.parasito : '';
       f.correcta2 = dia.B ? dia.B.parasito : '';
@@ -953,7 +964,7 @@ function filasExportacion_(p, mes) {
     muestras += 2; correctas += c / 50;
     return {
       dia: dia, hora: String(final.hora).substring(0, 5), a: final.respuesta1, b: final.respuesta2, intento: Number(final.intento),
-      analista: final.usuario, resultado: final.estado === 'Aprobado' ? 'Concordante' : 'Discrepante',
+      analista: final.usuario, resultado: final.estado === 'Aprobado' ? 'Concordante' : 'No concordante',
       acumulada: Math.round(correctas * 100 / muestras)
     };
   });
@@ -1004,7 +1015,7 @@ function exportarExcel(token, mes) {
       var res = hoja.getRange(inicio + 1, 7, n, 1);
       reglas.push(
         SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Concordante').setBackground('#d1fae5').setFontColor('#065f46').setRanges([res]).build(),
-        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Discrepante').setBackground('#fee2e2').setFontColor('#991b1b').setRanges([res]).build(),
+        SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('No concordante').setBackground('#fee2e2').setFontColor('#991b1b').setRanges([res]).build(),
         SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Sin respuesta').setBackground('#f3f4f6').setFontColor('#6b7280').setRanges([res]).build());
     }
     hoja.getRange(inicio, 1, Math.max(n, 1) + 1, 7).setBorder(true, true, true, true, true, true, '#9ca3af', SpreadsheetApp.BorderStyle.SOLID);

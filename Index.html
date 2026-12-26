@@ -887,6 +887,12 @@ main{max-width:1240px;padding:34px 36px 60px}
   .banco-faltan .tabla-banco td:nth-child(3){display:block!important}
   #pane-banco .btn-mas{font-size:0;gap:0;padding:0 5px}
 }
+
+.correctas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px;width:100%;max-width:560px;padding:0 24px;box-sizing:border-box;animation:texto .6s ease 1.25s both}
+.correcta{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04)}
+.correcta b{font-size:14.5px;font-weight:600}
+.correcta .tuya{font-size:12.5px;color:var(--sub)}
+@media(max-width:700px){.correctas{grid-template-columns:1fr;padding:0 16px}}
 </style>
 </head>
 <body>
@@ -1220,7 +1226,7 @@ var CATALOGO = [
   'Trichuris trichiura huevo'
 ];
 var NEGATIVO = CATALOGO[0];
-var MAX_INTENTOS = 3;
+var MAX_INTENTOS = 4;
 var MAX_MB_VIDEO = 20;
 var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -1285,9 +1291,9 @@ function combinar() {
   var l = Array.prototype.concat.apply([], arguments).filter(function (v) { return v; });
   return l.filter(function (v, i) { return l.indexOf(v) === i; }).sort().join(' + ');
 }
-// En pantalla el resultado se llama Concordante o Discrepante; en los datos sigue
-// guardado como Aprobado o Rechazado.
-var NOMBRE_RESULTADO = { 'Aprobado': 'Concordante', 'Rechazado': 'Discrepante' };
+// En pantalla el resultado se llama Concordante o No concordante; en los datos
+// sigue guardado como Aprobado o Rechazado.
+var NOMBRE_RESULTADO = { 'Aprobado': 'Concordante', 'Rechazado': 'No concordante' };
 function nombreResultado(estado) { return NOMBRE_RESULTADO[estado] || estado; }
 function badge(estado) {
   var cls = estado === 'Aprobado' ? 'b-ok' : estado === 'Rechazado' ? 'b-fail' : estado === 'Sin respuesta' ? 'b-none' : 'b-warn';
@@ -1295,7 +1301,7 @@ function badge(estado) {
 }
 // Resultado de cada intento frente al valor de referencia.
 function badgeIntento(estado) {
-  return estado === 'Aprobado' ? '<span class="badge b-ok">Concordante</span>' : estado === 'Rechazado' ? '<span class="badge b-fail">Discrepante</span>' : badge(estado);
+  return estado === 'Aprobado' ? '<span class="badge b-ok">Concordante</span>' : estado === 'Rechazado' ? '<span class="badge b-fail">No concordante</span>' : badge(estado);
 }
 function numIntento(n) { return '<span class="pal">Intento <span class="num">' + esc(n) + '</span></span>'; }
 function valor(v, unidad) { return v == null ? '<span style="color:var(--mute)">—</span>' : v + (unidad ? '<small>' + unidad + '</small>' : ''); }
@@ -1795,7 +1801,7 @@ function pintarEstado() {
   var h = DATOS.hoy, e = h.estado, val, det;
   var clase = '';
   if (e.aprobado) { val = '<span class="punto ok"></span>Concordante'; det = 'Respondido a las ' + esc(hora5(e.hora)); clase = 'e-ok'; }
-  else if (e.agotado) { val = '<span class="punto mal"></span>Discrepante'; det = 'Intentos agotados'; clase = 'e-mal'; }
+  else if (e.agotado) { val = '<span class="punto mal"></span>No concordante'; det = MAX_INTENTOS + ' de ' + MAX_INTENTOS + ' intentos'; clase = 'e-mal'; }
   else if (!h.hay) { val = '<span class="punto"></span>Sin imágenes'; det = PERFIL.rol === 'supervisor' ? 'Agrega imágenes al banco' : 'Avisa a tu supervisor'; }
   else { val = '<span class="punto pend"></span>Pendiente'; det = 'Intento ' + (e.intentosUsados + 1) + ' de ' + MAX_INTENTOS; clase = 'e-pend'; }
   $('estado-hoy').className = 'estado-hoy ' + clase;
@@ -1908,14 +1914,14 @@ function abrirConsulta() {
   var ultima = resp[resp.length - 1];
   modoVentana('consulta');
   $('v-titulo').textContent = 'Control de hoy';
-  var estado = e.aprobado ? 'Aprobado' : e.agotado ? 'Rechazado' : 'Pendiente';  // badge() lo muestra como Concordante o Discrepante
+  var estado = e.aprobado ? 'Aprobado' : e.agotado ? 'Rechazado' : 'Pendiente';  // badge() lo muestra como Concordante o No concordante
   $('v-extra').innerHTML = badge(estado) + (ultima ? numIntento(ultima.intento) + '<span class="mono" style="font-size:11px;color:#7c8792">' + esc(hora5(ultima.hora)) + '  ' + esc(ultima.usuario) + '</span>' : '');
   $('v-cuerpo').innerHTML = TABS_MUESTRA + h.imagenes.map(function (img, i) {
     var r = ultima ? (i === 0 ? ultima.respuesta1 : ultima.respuesta2) : '';
     return '<section class="muestra">' +
       '<div class="etq">MUESTRA ' + (i + 1) + '</div>' + visor(img, i) +
       '<div class="bloqueada"><span><span class="k">RESPUESTA</span><b>' + (r ? esc(r) : '<span style="color:var(--mute)">Sin respuesta todavía</span>') + '</b></span>' + CANDADO + '</div>' +
-      (esSup ? '<div class="bloqueada" style="background:transparent;border-style:dashed"><span><span class="k">VALOR DE REFERENCIA</span><b>' + esc(img.parasito) + '</b>' + (img.fuente ? '<span class="sub" style="font-size:11px">Fuente: ' + esc(img.fuente) + '</span>' : '') + '</span></div>' : '') +
+      (esSup || (e.agotado && img.parasito) ? '<div class="bloqueada" style="background:transparent;border-style:dashed"><span><span class="k">' + (esSup ? 'VALOR DE REFERENCIA' : 'RESPUESTA CORRECTA') + '</span><b>' + esc(img.parasito) + '</b>' + (img.fuente ? '<span class="sub" style="font-size:11px">Fuente: ' + esc(img.fuente) + '</span>' : '') + '</span></div>' : '') +
       '</section>';
   }).join('') + '<div style="grid-column:1/-1">' + AYUDA_ZOOM + '</div>';
   verMuestra(0);
@@ -1973,7 +1979,11 @@ function enviarControl() {
     e.intentosUsados = res.intento; e.intentosRestantes = res.intentosRestantes; e.usuario = res.usuario; e.hora = res.hora;
     h.respuestas = (h.respuestas || []).concat([{ intento: String(res.intento), hora: res.hora, usuario: res.usuario, respuesta1: r[0], respuesta2: r[1], estado: res.estado }]);
     if (res.estado === 'Aprobado') { e.aprobado = true; mostrarResultado(true); }
-    else if (res.intentosRestantes <= 0) { e.agotado = true; mostrarResultado(false); }
+    else if (res.intentosRestantes <= 0) {
+      e.agotado = true;
+      (res.correctas || []).forEach(function (c, i) { if (h.imagenes[i]) h.imagenes[i].parasito = c; });
+      mostrarResultado(false, r, res.correctas);
+    }
     else {
       pintarIntentos();
       $('v-enviar').disabled = false;
@@ -1985,7 +1995,7 @@ function enviarControl() {
 }
 
 // Pantalla final del control. Se cierra con un clic fuera de la ventana.
-function mostrarResultado(ok) {
+function mostrarResultado(ok, tuyas, correctas) {
   modoVentana('resultado');
   var e = DATOS.hoy.estado;
   $('v-cuerpo').innerHTML = '<div class="resultado">' +
@@ -1993,8 +2003,13 @@ function mostrarResultado(ok) {
     (ok
       ? '<div class="r1">Control concordante</div><div class="r2">Las dos muestras coinciden con la referencia. Vuelve mañana para tu siguiente control diario.</div>' +
         '<div class="r3"><span>Muestra 1 <span style="color:#dbe2e8">concordante</span></span><span>Muestra 2 <span style="color:#dbe2e8">concordante</span></span><span>' + esc(hora5(e.hora)) + '</span></div>'
-      : '<div class="r1">Control discrepante</div><div class="r2">Se usaron los 3 intentos. El resultado quedó registrado para revisión del supervisor. Vuelve mañana para tu siguiente control diario.</div>') +
-    '<div class="r4">Haz clic fuera de la ventana para cerrar</div></div>';
+      : '<div class="r1">Control no concordante</div><div class="r2">Se usaron los ' + MAX_INTENTOS + ' intentos. Quedó registrado en el historial como no concordante. Vuelve mañana para tu siguiente control diario.</div>' +
+        (correctas ? '<div class="correctas">' + correctas.map(function (c, i) {
+          var bien = tuyas && normalizar(tuyas[i]) === normalizar(c);
+          return '<div class="correcta"><span class="k">MUESTRA ' + (i + 1) + '</span><b>' + esc(c) + '</b>' +
+            '<span class="tuya">' + (bien ? 'Tu respuesta coincidió' : 'Tu última respuesta: ' + esc(tuyas ? tuyas[i] : '')) + '</span></div>';
+        }).join('') + '</div>' : '')) +
+    '<div class="r4">' + (esCelular() ? 'Toca fuera de la ventana para cerrar' : 'Haz clic fuera de la ventana para cerrar') + '</div></div>';
   $('mini').classList.remove('on');
 }
 
@@ -2091,10 +2106,15 @@ function pintarResumenInicio() {
 
 /* ======================== bitácora de respuestas ======================== */
 
-function resultadoDia(regs) {
+// Un día sin acierto queda no concordante al usar todos los intentos o al terminar el día.
+function resultadoDia(regs, fecha) {
   if (regs.some(function (r) { return r.estado === 'Aprobado'; })) return 'Aprobado';
   if (regs.length === 1 && regs[0].estado === 'Sin respuesta') return 'Sin respuesta';
-  return regs.length >= MAX_INTENTOS ? 'Rechazado' : 'En curso';
+  return regs.length >= MAX_INTENTOS || (fecha && fecha !== DATOS.hoy.fecha) ? 'Rechazado' : 'En curso';
+}
+function normalizar(t) {
+  var l = String(t || '').split('+').map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return x; });
+  return l.filter(function (x, i) { return l.indexOf(x) === i; }).sort().join('+');
 }
 
 // Un bloque por día, del más reciente al más antiguo; dentro, el último intento arriba.
@@ -2107,7 +2127,7 @@ function bitacora(filas, esSup) {
   var cab = '<div class="cab-bit"><div class="int"><span>Intento</span><span>Hora</span><span class="u">Analista</span><span>Muestra 1</span><span>Muestra 2</span><span>Resultado</span></div></div>';
   return cab + dias.map(function (fecha, i) {
     var regs = porFecha[fecha].slice().sort(function (a, b) { return Number(b.intento || 0) - Number(a.intento || 0); });
-    var res = resultadoDia(regs);
+    var res = resultadoDia(regs, fecha);
     var pill = res === 'Aprobado' ? 'ok' : res === 'Rechazado' ? 'mal' : res === 'Sin respuesta' ? 'sin' : 'curso';
     var nodo = fecha === hoy ? ' hoy' : res === 'Rechazado' ? ' mal' : '';
     var titulo = (fecha === hoy ? 'Hoy, ' : '') + fechaLarga(fecha);
@@ -2118,7 +2138,7 @@ function bitacora(filas, esSup) {
         return '<div class="int' + (j > 0 ? ' viejo' : '') + '">' + numIntento(r.intento) + '<span class="h">' + esc(hora5(r.hora)) + '</span><span class="u">' + esc(r.usuario) + '</span>' +
           celdaMuestra(r.m1, r.respuesta1 || '—', 1) + celdaMuestra(r.m2, r.respuesta2 || '—', 2) + '<span>' + badgeIntento(r.estado) + '</span></div>';
       }).join('');
-      if (esSup && res === 'Rechazado' && regs[0].correcta1) cuerpo += '<div class="int esperado"><span>Valor de referencia</span><span></span><span></span><span>' + esc(regs[0].correcta1) + '</span><span>' + esc(regs[0].correcta2) + '</span><span></span></div>';
+      if (res === 'Rechazado' && regs[0].correcta1) cuerpo += '<div class="int esperado"><span>' + (esSup ? 'Valor de referencia' : 'Respuesta correcta') + '</span><span></span><span></span><span>' + esc(regs[0].correcta1) + '</span><span>' + esc(regs[0].correcta2) + '</span><span></span></div>';
     }
     return '<div class="dia" style="animation-delay:' + Math.min(i * 50, 300) + 'ms"><span class="nodo' + nodo + '"></span>' +
       // Con un solo intento, su resultado ya lo dice todo: no se repite arriba.
@@ -2157,9 +2177,9 @@ function filasDeDias(filas, fechas) { return filas.filter(function (r) { return 
 
 function pintarHistorial() {
   var esSup = PERFIL.rol === 'supervisor';
-  chips('hist-filtros', [['todos', 'Todos'], ['Aprobado', 'Concordantes'], ['Rechazado', 'Discrepantes'], ['Sin respuesta', 'Sin respuesta']], HIST.filtro, function (v) { HIST.filtro = v; HIST.pagina = 1; pintarHistorial(); });
+  chips('hist-filtros', [['todos', 'Todos'], ['Aprobado', 'Concordantes'], ['Rechazado', 'No concordantes'], ['Sin respuesta', 'Sin respuesta']], HIST.filtro, function (v) { HIST.filtro = v; HIST.pagina = 1; pintarHistorial(); });
   var fechas = ultimosDias(DATOS.historial).filter(function (f) {
-    return HIST.filtro === 'todos' || resultadoDia(filasDeDias(DATOS.historial, [f])) === HIST.filtro;
+    return HIST.filtro === 'todos' || resultadoDia(filasDeDias(DATOS.historial, [f]), f) === HIST.filtro;
   });
   var porPagina = 7, total = Math.max(1, Math.ceil(fechas.length / porPagina));
   HIST.pagina = Math.min(HIST.pagina, total);
