@@ -84,3 +84,10 @@ son independientes). El analista pertenece a una sucursal; el supervisor elige e
 el menú lateral qué sucursal ver y en Estadísticas tiene la comparación por
 sucursal. Al quitar una sucursal, sus analistas pasan a la Principal y su
 historial se conserva.
+
+## Respaldo semanal
+
+Ejecutar una vez desde el editor `activarRespaldoSemanal()`. Guarda una copia completa
+de la hoja en la carpeta de Drive "Quality respaldos" y, desde ahí, el mantenimiento
+diario hace una copia cada 7 días (se conservan las últimas 8). `respaldarAhora()`
+hace una copia en cualquier momento.

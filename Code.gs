@@ -27,6 +27,9 @@
 var CONFIG = {
   CARPETA_IMAGENES: 'QualityCCI_Imagenes',
   CARPETA_ARCHIVO: 'QualityCCI_Archivo',
+  CARPETA_RESPALDOS: 'Quality respaldos',
+  RESPALDOS_GUARDADOS: 8,
+  DIAS_ENTRE_RESPALDOS: 7,
   MESES_ROTACION: 6,
   MESES_ELIMINACION: 9,
   DIAS_SIN_REPETIR: 90,
@@ -1487,7 +1490,48 @@ function mantenimientoDiario() {
   });
   var revision = '';
   try { revision = ' · ' + revisarImagenes(); } catch (e) { revision = ' · Revisión de imágenes: ' + e.message; }
-  return 'Archivadas: ' + archivadas + ' · Borradas: ' + borradas + revision;
+  var respaldo = '';
+  try { respaldo = respaldoSiToca_(); } catch (e) { respaldo = ' · Respaldo: ' + e.message; }
+  return 'Archivadas: ' + archivadas + ' · Borradas: ' + borradas + revision + respaldo;
+}
+
+/* ============================ respaldos ============================ */
+
+// Copia completa de la hoja de cálculo (todas las pestañas) en la carpeta
+// "Quality respaldos" de Drive. Si el proyecto está dentro de la hoja
+// (Extensiones > Apps Script), la copia también lleva el código.
+// Se guardan las últimas 8 copias; las más viejas van a la papelera.
+function respaldarAhora() {
+  var ss = libro_();
+  var carpeta = carpeta_(CONFIG.CARPETA_RESPALDOS);
+  var hoy = Utilities.formatDate(new Date(), CONFIG.ZONA_DEFAULT, 'yyyy-MM-dd');
+  var copia = DriveApp.getFileById(ss.getId()).makeCopy('Quality respaldo ' + hoy, carpeta);
+  PropertiesService.getScriptProperties().setProperty('ULTIMO_RESPALDO', hoy);
+  var copias = [], it = carpeta.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (f.getName().indexOf('Quality respaldo ') === 0) copias.push(f); }
+  copias.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
+  copias.slice(CONFIG.RESPALDOS_GUARDADOS).forEach(function (f) { try { f.setTrashed(true); } catch (e) {} });
+  var msg = 'Respaldo guardado: ' + copia.getName() + ' en la carpeta "' + CONFIG.CARPETA_RESPALDOS + '" de Drive.';
+  Logger.log(msg);
+  return msg;
+}
+
+// Lo llama el mantenimiento diario: respalda si ya pasaron 7 días del último.
+function respaldoSiToca_() {
+  var ultimo = PropertiesService.getScriptProperties().getProperty('ULTIMO_RESPALDO');
+  var hoy = Utilities.formatDate(new Date(), CONFIG.ZONA_DEFAULT, 'yyyy-MM-dd');
+  if (ultimo && sumarDias_(ultimo, CONFIG.DIAS_ENTRE_RESPALDOS) > hoy) return '';
+  return ' · ' + respaldarAhora();
+}
+
+// Ejecutar UNA vez desde el editor: deja activo el mantenimiento diario (que
+// hace el respaldo semanal) y guarda el primer respaldo en ese momento.
+function activarRespaldoSemanal() {
+  var tiene = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mantenimientoDiario'; });
+  if (!tiene) ScriptApp.newTrigger('mantenimientoDiario').timeBased().everyDays(1).atHour(3).create();
+  var msg = respaldarAhora() + ' Desde hoy se guarda una copia cada semana.';
+  Logger.log(msg);
+  return msg;
 }
 
 /* ================= imágenes que ya no existen en Drive ================= */
