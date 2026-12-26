@@ -86,6 +86,7 @@ table.tabla{width:100%;border-collapse:collapse;font-size:12px}
 .paginacion{display:flex;align-items:center;gap:4px;padding:10px 16px;flex-wrap:wrap}
 .paginacion:empty{display:none}
 .paginacion button{min-width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--sub);font-size:11.5px}
+.paginacion button:disabled{opacity:.35;cursor:default}
 .paginacion button.on{background:var(--grad);border-color:transparent;color:#fff}
 .toast{position:fixed;right:18px;bottom:18px;z-index:100000;padding:10px 14px;border-radius:10px;font-size:12.5px;color:#fff;background:#4338ca;display:none;max-width:320px;animation:subir .25s ease-out;box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
 .toast.ok{background:#4338ca}.toast.err{background:#9b2c2c}
@@ -788,6 +789,14 @@ var MES_SEL = null;
 /* ============================== utilidades ============================== */
 
 function $(id) { return document.getElementById(id); }
+
+// Si una imagen ya no existe en Drive, se muestra un círculo con un aviso en
+// lugar del ícono de imagen rota.
+var IMG_FALTANTE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#12113a"/><circle cx="32" cy="28" r="11" fill="none" stroke="#4b4a8a" stroke-width="2.5"/><path d="M24 36l16-16" stroke="#4b4a8a" stroke-width="2.5"/><text x="32" y="54" font-family="sans-serif" font-size="7.5" fill="#7d7fb8" text-anchor="middle">No disponible</text></svg>');
+document.addEventListener('error', function (e) {
+  var t = e.target;
+  if (t && t.tagName === 'IMG' && t.src !== IMG_FALTANTE) { t.src = IMG_FALTANTE; t.alt = 'Imagen no disponible'; }
+}, true);
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function sinAcentos(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 function svg(nombre, color) { return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[nombre] + '</svg>'; }
@@ -834,9 +843,20 @@ function paginar(id, pagina, total, fn) {
   var el = $(id);
   if (total <= 1) { el.innerHTML = ''; return; }
   var html = '<span class="sub" style="font-size:11px;margin-right:6px">Página ' + pagina + ' de ' + total + '</span>';
+  html += '<button type="button" data-p="' + Math.max(1, pagina - 1) + '"' + (pagina === 1 ? ' disabled' : '') + ' aria-label="Página anterior">‹</button>';
   for (var i = 1; i <= total; i++) html += '<button type="button" class="' + (i === pagina ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
+  html += '<button type="button" data-p="' + Math.min(total, pagina + 1) + '"' + (pagina === total ? ' disabled' : '') + ' aria-label="Página siguiente">›</button>';
   el.innerHTML = html;
-  el.querySelectorAll('button').forEach(function (b) { b.onclick = function () { fn(Number(this.dataset.p)); }; });
+  el.querySelectorAll('button').forEach(function (b) {
+    b.onclick = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var p = Number(this.dataset.p);
+      if (!p || p === pagina) return;
+      fn(p);
+      var cont = el.parentElement;
+      if (cont && cont.getBoundingClientRect().top < 0) cont.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+  });
 }
 
 function chips(id, opciones, actual, fn) {

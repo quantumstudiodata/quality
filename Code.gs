@@ -1464,7 +1464,54 @@ function mantenimientoDiario() {
       archivadas++;
     }
   });
-  return 'Archivadas: ' + archivadas + ' · Borradas: ' + borradas;
+  var revision = '';
+  try { revision = ' · ' + revisarImagenes(); } catch (e) { revision = ' · Revisión de imágenes: ' + e.message; }
+  return 'Archivadas: ' + archivadas + ' · Borradas: ' + borradas + revision;
+}
+
+/* ================= imágenes que ya no existen en Drive ================= */
+
+// Revisa que cada archivo del banco siga en Drive. Los que se borraron se
+// quitan del banco, y los días del historial que los usaban pasan a mostrar
+// otra imagen del mismo parásito (la respuesta esperada no cambia).
+// Se ejecuta en el mantenimiento diario y también se puede correr a mano.
+function revisarImagenes() {
+  var existe = {};
+  var vivo = function (fid) {
+    if (!fid) return false;
+    if (existe[fid] === undefined) {
+      try { existe[fid] = !DriveApp.getFileById(fid).isTrashed(); } catch (e) { existe[fid] = false; }
+    }
+    return existe[fid];
+  };
+  var quitadas = 0, cambiadas = 0, sinReemplazo = 0;
+  conBloqueo_(function () {
+    var banco = leer_('BancoImagenes');
+    banco.forEach(function (b) {
+      if (b.estado === 'eliminada' || vivo(b.fileId)) return;
+      actualizar_('BancoImagenes', b._fila, { estado: 'eliminada' });
+      b.estado = 'eliminada';
+      quitadas++;
+    });
+    var buenas = banco.filter(function (b) { return b.estado !== 'eliminada' && vivo(b.fileId); });
+    var usos = {};
+    leer_('Asignaciones').forEach(function (a) {
+      if (vivo(a.fileId)) return;
+      var mismas = buenas.filter(function (b) { return b.marca === a.marca && b.tipo === a.tipo && b.parasito === a.parasito; });
+      if (!mismas.length) mismas = buenas.filter(function (b) { return b.tipo === a.tipo && b.parasito === a.parasito; });
+      if (!mismas.length) mismas = buenas.filter(function (b) { return b.tipo === a.tipo; });
+      if (!mismas.length) { sinReemplazo++; return; }
+      mismas.sort(function (x, y) { return (usos[x.id] || 0) - (usos[y.id] || 0); });
+      var n = mismas[0];
+      usos[n.id] = (usos[n.id] || 0) + 1;
+      actualizar_('Asignaciones', a._fila, { idImagen: n.id, fileId: n.fileId, thumbId: n.thumbId || '', fuente: n.fuente || '', medio: n.medio || 'imagen' });
+      cambiadas++;
+    });
+  });
+  var mensaje = 'Archivos que ya no existían, quitados del banco: ' + quitadas +
+    ' · Días del historial con imagen nueva: ' + cambiadas + (sinReemplazo ? ' · Sin reemplazo: ' + sinReemplazo : '');
+  Logger.log(mensaje);
+  return mensaje;
 }
 
 /* ====================== configuración inicial ====================== */
